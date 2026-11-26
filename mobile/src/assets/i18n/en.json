@@ -1,5 +1,7 @@
 {
-  "app": { "name": "Freight" },
+  "app": {
+    "name": "Freight"
+  },
   "common": {
     "retry": "Try again",
     "offline": "You're offline. Showing what was saved last.",
@@ -12,6 +14,19 @@
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
-    "offline": "No connection. Check your internet and try again."
+    "offline": "No connection. Check your internet and try again.",
+    "phone_invalid": "Enter an Ethiopian mobile number, e.g. 0911 234 567.",
+    "otp_rate_limited": "Too many codes requested. Try again in a few minutes.",
+    "otp_invalid": "That code is wrong or has expired.",
+    "user_suspended": "This account is suspended. Contact support."
+  },
+  "auth": {
+    "title": "Sign in",
+    "phoneIntro": "Enter your mobile number. We'll send you a 6-digit code by SMS.",
+    "phoneLabel": "Mobile number",
+    "codeTitle": "Enter code",
+    "codeSentTo": "We sent a code to {{phone}}.",
+    "codeLabel": "6-digit code",
+    "resend": "Send a new code"
   }
 }

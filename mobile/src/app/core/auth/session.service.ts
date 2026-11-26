@@ -1,10 +1,11 @@
 import { HttpBackend, HttpClient } from '@angular/common/http';
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, Injector, signal } from '@angular/core';
 import { Preferences } from '@capacitor/preferences';
 import { firstValueFrom, Subject } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { TokenPair } from '../api/api.types';
+import { Me, TokenPair } from '../api/api.types';
+import { ApiService } from '../api/api.service';
 
 const TOKENS_KEY = 'session.tokens';
 
@@ -18,12 +19,15 @@ export type SignOutReason = 'user' | 'expired';
 export class SessionService {
   /** Bypasses interceptors. */
   private readonly raw = new HttpClient(inject(HttpBackend));
+  /** ApiService is looked up lazily: it goes through the interceptors, which themselves use this service. */
+  private readonly injector = inject(Injector);
   private refreshToken: string | null = null;
   private refreshing: Promise<boolean> | null = null;
 
   readonly accessToken = signal<string | null>(null);
   readonly userId = signal<string | null>(null);
   readonly isSignedIn = computed(() => this.accessToken() !== null);
+  readonly user = signal<Me | null>(null);
   /** Emits when the session ends, so the app can return to sign-in. */
   readonly signedOut = new Subject<SignOutReason>();
 
@@ -38,6 +42,13 @@ export class SessionService {
   async setTokens(pair: TokenPair): Promise<void> {
     this.apply(pair);
     await Preferences.set({ key: TOKENS_KEY, value: JSON.stringify(pair) });
+  }
+
+  /** Loads the signed-in user's profile. */
+  async loadMe(): Promise<Me> {
+    const me = await firstValueFrom(this.injector.get(ApiService).me());
+    this.user.set(me);
+    return me;
   }
 
   canRefresh(): boolean {
@@ -59,6 +70,7 @@ export class SessionService {
     this.refreshToken = null;
     this.accessToken.set(null);
     this.userId.set(null);
+    this.user.set(null);
     await Preferences.remove({ key: TOKENS_KEY });
     this.signedOut.next(reason);
   }
