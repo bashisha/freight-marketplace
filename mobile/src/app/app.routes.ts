@@ -42,7 +42,11 @@ export const routes: Routes = [
     children: [
       { path: 'find', loadComponent: placeholder },
       { path: 'bids', loadComponent: placeholder },
-      { path: 'setup', loadComponent: placeholder },
+      { path: 'setup', loadComponent: () => import('./features/carrier/setup.page').then((m) => m.SetupPage) },
+      { path: 'trucks', loadComponent: () => import('./features/carrier/trucks.page').then((m) => m.TrucksPage) },
+      { path: 'documents', loadComponent: () => import('./features/carrier/documents.page').then((m) => m.DocumentsPage) },
+      { path: 'drivers', loadComponent: () => import('./features/carrier/drivers.page').then((m) => m.DriversPage) },
+      { path: 'payout', loadComponent: () => import('./features/carrier/payout-account.page').then((m) => m.PayoutAccountPage) },
       { path: 'profile', loadComponent: profile },
       { path: '', redirectTo: 'find', pathMatch: 'full' },
     ],

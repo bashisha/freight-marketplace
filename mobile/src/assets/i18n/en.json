@@ -31,7 +31,15 @@
     "bid_not_active": "That bid is no longer available.",
     "payment_unavailable": "Payment couldn't be started. Please try again.",
     "not_disputable": "Problems can only be reported after payment and before the money is released.",
-    "description_required": "Choose what happened and describe the problem."
+    "description_required": "Choose what happened and describe the problem.",
+    "already_member": "You already belong to a carrier.",
+    "plate_taken": "A truck with this plate is already registered.",
+    "expiry_required": "Enter the expiry date shown on the document.",
+    "document_expired": "This document has already expired.",
+    "file_invalid": "Use a JPEG, PNG or PDF up to 10 MB.",
+    "bank_code_required": "Choose the bank.",
+    "account_number_invalid": "Enter the bank account number.",
+    "cannot_remove_owner": "The owner can't be removed."
   },
   "auth": {
     "title": "Sign in",
@@ -201,6 +209,100 @@
       "late": "Very late",
       "not_picked_up": "Not picked up",
       "other": "Something else"
+    }
+  },
+  "setup": {
+    "title": "Your carrier",
+    "intro": "Set up your trucking business. You can add trucks and drivers next.",
+    "name": "Business or owner name",
+    "isCompany": "This is a registered company",
+    "alsoDrive": "I also drive",
+    "create": "Create",
+    "ready": "You're verified and can bid on loads.",
+    "todo": "Before you can bid, our team checks these:",
+    "manage": "Manage",
+    "trucks": "Trucks",
+    "documents": "Documents",
+    "drivers": "Drivers",
+    "payout": "Where you get paid"
+  },
+  "checklist": {
+    "nationalId": "Your ID",
+    "driverLicense": "Your driver's licence",
+    "businessLicense": "Business licence",
+    "truck": "Add a truck",
+    "truckRegistration": "Truck registration",
+    "truckInsurance": "Truck insurance",
+    "payoutAccount": "Where you get paid",
+    "state": {
+      "approved": "Approved",
+      "pending": "Waiting for review",
+      "rejected": "Rejected",
+      "missing": "Missing"
+    }
+  },
+  "docType": {
+    "NationalId": "National / kebele ID",
+    "DriverLicense": "Driver's licence",
+    "TruckRegistration": "Truck registration (libre)",
+    "TruckInsurance": "Truck insurance",
+    "BusinessLicense": "Business licence"
+  },
+  "documents": {
+    "title": "Documents",
+    "type": "Document",
+    "truck": "Truck",
+    "expiresOn": "Expiry date",
+    "pdf": "Choose PDF",
+    "fileReady": "File ready to send.",
+    "send": "Send for review",
+    "sent": "Sent",
+    "sentOk": "Sent. Our team will review it.",
+    "expires": "expires {{date}}",
+    "errors": {
+      "file": "Take a photo or choose a file.",
+      "truck": "Choose the truck.",
+      "expiry": "Enter the expiry date shown on the document."
+    }
+  },
+  "trucks": {
+    "title": "Trucks",
+    "add": "Add a truck",
+    "plate": "Plate number",
+    "capacity": "Capacity (tonnes)",
+    "addButton": "Add truck"
+  },
+  "drivers": {
+    "title": "Drivers",
+    "owner": "Owner",
+    "driver": "Driver",
+    "canBid": "Can bid",
+    "remove": "Remove",
+    "invite": "Invite a driver",
+    "inviteCanBid": "Allow them to bid for us",
+    "inviteHelp": "They sign in with this phone number and accept the invitation.",
+    "sendInvite": "Send invitation",
+    "invited": "Invitation sent."
+  },
+  "payout": {
+    "title": "Where you get paid",
+    "intro": "Payments for your loads are sent here.",
+    "bank": "Bank",
+    "telebirrNumber": "telebirr number",
+    "accountNumber": "Account number",
+    "accountName": "Name on the account",
+    "code": "SMS code",
+    "sendCode": "Send code",
+    "codeSent": "We sent a code to your phone.",
+    "holdNote": "Our team checks new accounts. A changed account is used only 72 hours after approval, to protect you from fraud.",
+    "submit": "Save account",
+    "submitted": "Saved. Our team will check it.",
+    "accounts": "Your accounts",
+    "activeFrom": "used from {{date}}",
+    "errors": {
+      "bank": "Choose the bank.",
+      "details": "Enter the account number and name.",
+      "code": "Enter the 6-digit code we sent you."
     }
   }
 }
