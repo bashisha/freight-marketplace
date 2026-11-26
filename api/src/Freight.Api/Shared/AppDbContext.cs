@@ -4,6 +4,7 @@ using Freight.Api.Modules.Carriers;
 using Freight.Api.Modules.Delivery;
 using Freight.Api.Modules.Disputes;
 using Freight.Api.Modules.Loads;
+using Freight.Api.Modules.Notifications;
 using Freight.Api.Modules.Shippers;
 using Freight.Api.Modules.Verification;
 using Freight.Api.Modules.Payments;
@@ -40,6 +41,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider c
     public DbSet<Payout> Payouts => Set<Payout>();
     public DbSet<Refund> Refunds => Set<Refund>();
     public DbSet<Dispute> Disputes => Set<Dispute>();
+    public DbSet<DeviceToken> DeviceTokens => Set<DeviceToken>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {

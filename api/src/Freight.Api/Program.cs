@@ -45,7 +45,14 @@ builder.Services.AddScoped<BidLoadHooks>();
 builder.Services.AddScoped<ILoadViewerRule>(sp => sp.GetRequiredService<BidLoadHooks>());
 builder.Services.AddScoped<ILoadCancelHook>(sp => sp.GetRequiredService<BidLoadHooks>());
 builder.Services.AddScoped<INearbyAnnotator>(sp => sp.GetRequiredService<BidLoadHooks>());
-builder.Services.AddSingleton<INotifier, NullNotifier>();
+builder.Services.AddScoped<INotifier, Notifier>();
+builder.Services.AddSingleton<NotificationTemplates>();
+builder.Services.AddScoped<ILoadPublishedHook, NearbyLoadNotifier>();
+builder.Services.Configure<FcmOptions>(config.GetSection("Push:Fcm"));
+if (!string.IsNullOrEmpty(config["Push:Fcm:CredentialsJson"]))
+    builder.Services.AddSingleton<IPushSender, FcmPushSender>();
+else
+    builder.Services.AddSingleton<IPushSender, LoggingPushSender>();
 
 // Shared
 builder.Services.Configure<FileStoreOptions>(config.GetSection("Files"));
@@ -97,6 +104,7 @@ app.MapBids();
 app.MapPayments();
 app.MapDelivery();
 app.MapDisputes();
+app.MapNotifications();
 LocalFileStore.MapEndpoint(app);
 app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
 {

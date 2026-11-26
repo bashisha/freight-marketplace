@@ -1,0 +1,3 @@
+{
+  "_comment": "Tigrinya (ትግርኛ) notification text. To be supplied by the product owner. Keys match notification-templates.en.json; any key left out falls back to English. {amount} is replaced with the amount."
+}

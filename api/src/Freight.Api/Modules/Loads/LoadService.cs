@@ -28,7 +28,8 @@ public interface ILoadService
 }
 
 public class LoadService(AppDbContext db, IShipperService shippers, ICarrierService carriers, IFileStore files,
-    IEnumerable<ILoadViewerRule> viewerRules, IEnumerable<ILoadCancelHook> cancelHooks, TimeProvider clock) : ILoadService
+    IEnumerable<ILoadViewerRule> viewerRules, IEnumerable<ILoadCancelHook> cancelHooks,
+    IEnumerable<ILoadPublishedHook> publishedHooks, TimeProvider clock) : ILoadService
 {
     // Rough bounding box of Ethiopia; keeps obviously wrong pins (or swapped lat/lng) out.
     private const double MinLat = 3, MaxLat = 15, MinLng = 33, MaxLng = 48;
@@ -69,6 +70,7 @@ public class LoadService(AppDbContext db, IShipperService shippers, ICarrierServ
         };
         db.Loads.Add(load);
         await db.SaveChangesAsync();
+        if (load.Status == LoadStatus.Open) await PublishedAsync(load);
         return load.Id;
     }
 
@@ -89,12 +91,14 @@ public class LoadService(AppDbContext db, IShipperService shippers, ICarrierServ
             load.TargetPrice = price;
         }
         if (req.Notes is not null) load.Notes = req.Notes.Trim();
-        if (req.Publish == true && load.Status == LoadStatus.Draft)
+        var publishing = req.Publish == true && load.Status == LoadStatus.Draft;
+        if (publishing)
         {
             ValidateDeadline(load.BidDeadline, load.PickupWindowStart, now);
             load.TransitionTo(LoadStatus.Open, now);
         }
         await db.SaveChangesAsync();
+        if (publishing) await PublishedAsync(load);
     }
 
     public async Task CancelAsync(Guid loadId, Guid userId)
@@ -105,6 +109,11 @@ public class LoadService(AppDbContext db, IShipperService shippers, ICarrierServ
         load.TransitionTo(LoadStatus.Cancelled, clock.GetUtcNow());
         await db.SaveChangesAsync();
         foreach (var hook in cancelHooks) await hook.OnCancelledAsync(load);
+    }
+
+    private async Task PublishedAsync(Load load)
+    {
+        foreach (var hook in publishedHooks) await hook.OnPublishedAsync(load);
     }
 
     public async Task AddPhotoAsync(Guid loadId, Guid userId, IFormFile file)
@@ -161,4 +170,10 @@ public interface ILoadViewerRule
 public interface ILoadCancelHook
 {
     Task OnCancelledAsync(Load load);
+}
+
+/// <summary>Things to do when a load opens for bidding (e.g. tell nearby carriers).</summary>
+public interface ILoadPublishedHook
+{
+    Task OnPublishedAsync(Load load);
 }

@@ -19,6 +19,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public InMemoryFileStore Files { get; } = new();
     public FakeEscrowProvider Escrow { get; } = new();
     public FakeJobScheduler Jobs { get; } = new();
+    public FakePushSender Push { get; } = new();
     public FakeTimeProvider Clock { get; }= new(new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero));
 
     public string ConnectionString =>
@@ -51,6 +52,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<Freight.Api.Modules.Payments.IEscrowProvider>(Escrow);
             services.RemoveAll<Freight.Api.Shared.Jobs.IJobScheduler>();
             services.AddSingleton<Freight.Api.Shared.Jobs.IJobScheduler>(Jobs);
+            services.RemoveAll<Freight.Api.Modules.Notifications.IPushSender>();
+            services.AddSingleton<Freight.Api.Modules.Notifications.IPushSender>(Push);
             ConfigureTestServices(services);
         });
     }
