@@ -1,0 +1,74 @@
+# Phase 1 API — build decisions and review log
+
+Decisions made while building the plan (rulings), the final review's findings and what was fixed or deferred. Copied from the build ledger on 2026-11-26.
+
+- Pre-flight:
+- T7/T9/T10/T11/T12/T13 notify users but INotifier is produced in T14. Ruling: define INotifier + NullNotifier in T7 (first consumer); T14 replaces with real Notifier and adds notification assertions — cost if wrong: notification assertions land only in T14.
+- T7 CancelOpenLoad test needs FakePushSender (T14). Plan already defers that assertion to T14. OK.
+- T13 resolution endpoint lives in T15; T13 tests call IDisputeService directly. OK.
+- T6 IPayoutAccountService.GetActiveAsync consumed by T12 PayoutRequest(PayoutAccount). Matches.
+- T10 FeeRates locked onto Load (T7 fields) consumed by T12 PayoutCalculator (T9). Matches.
+- T11 schedules ReleaseJobs.AutoReleaseAsync defined in T12. Ruling: T11 creates ReleaseJobs class with AutoReleaseAsync stub only if needed to compile; T12 implements — cost: none.
+- Task 2: Ruling: added Ledger_RefundWithAbsorbedFee_Reconciles test and made audit entries append-only too — spec requires auditable trail — cost if wrong: none
+- Task 3: Ruling: JWT lifetime validated against injected TimeProvider (custom LifetimeValidator) — keeps tests with FakeTimeProvider consistent with issuance — cost if wrong: none in prod (TimeProvider.System).
+- Task 3: Ruling: added GET /me, Verify_ExpiredCode_Rejected, RequestOtp_InvalidPhone_422; no-provider dev fallback LoggingSmsSender — cost if wrong: none.
+- Task 3: Ruling: OTP SMS text is English with TODO for Tigrinya — owner must supply copy (plan decision) — cost: pilot SMS in English until provided.
+- Task 4: Ruling: own RFC 6238 TotpValidator using injected TimeProvider instead of Identity's authenticator provider (which reads the system clock) — consistent time source, tests deterministic — cost if wrong: must keep in sync with authenticator apps (standard SHA1/6/30s). Added StaffTotpSetupAndConfirm_ThenLogin and StaffLogin_WrongTotp_401 tests; staff password lockout 5 tries/15 min.
+- Task 5: Ruling: added Carrier.IsCompany (needed by T6 owner_not_verified business-licence rule), GET /invitations/mine, OwnerCannotBeRemoved, PostLocation_OtherCarriersTruck_404, TruckTypes_Seeded tests; Shared/Geo.cs (ToPoint/DistanceKm) created here since T5 is first consumer — cost if wrong: none.
+- Task 6: Ruling: document expiry judged on the East Africa (UTC+3) calendar day, not UTC — users read expiry dates locally — cost if wrong: 3-hour edge at midnight.
+- Task 6: Ruling: /me/eligibility takes truckId+driverUserId only; loadId check is added with bids in T9 (loads don't exist yet) — cost: none.
+- Task 6: Ruling: added POST /carriers/me/payout-account/otp (owner requests the OTP) and GET payout-account list; reject requires a reason; extra tests (too-large upload, other carrier's truck doc 404, rejected keeps reason, stranger read 404, bank needs bank code) — cost: none.
+- Task 6: Ruling: JSON enums serialised as strings API-wide — readable for mobile/admin clients — cost: none.
+- Task 7: Ruling: INotifier + NullNotifier added now (pre-flight ruling). Bidder notification on cancel is wired via ILoadCancelHook, implemented by Bids (T9) and asserted in T14 — cost: none.
+- Task 7: Ruling: load visibility = shipper members; any carrier member while Open; other modules widen via ILoadViewerRule (bids/award in T9/T10) — cost if wrong: carriers can browse open loads by id (intended; they're public to carriers).
+- Task 7: Ruling: added PostedByUserId, cargo "other" requires CargoOther, max 10 photos, GET /cargo-types, extra validation tests — cost: none.
+- Task 8: Ruling: myBidAmount filled through INearbyAnnotator implemented by Bids in T9 (Loads must not depend on Bids) — cost: none.
+- Task 8: Ruling: spatial indexes created by raw SQL migration (EF can't declare them) on Loads.Pickup and Trucks.LastKnownLocation; "price" sort = highest target price first, unpriced last; page size max 50 — cost: none.
+- Task 9: Ruling: shipper bid list shows Active + Awarded bids (withdrawn/lost hidden); my-bid returns the carrier's latest non-withdrawn bid so drivers see Awarded/Lost outcome — cost: none.
+- Task 9: Ruling: cancelling a load marks its active bids Lost and notifies placer+driver (LoadClosed, no price) via ILoadCancelHook — cost: none.
+- Task 9: Ruling: withdrawing requires owner or CanBid driver; concurrent same-carrier bids resolved by the filtered unique index → 409 bid_conflict — cost: none.
+- Task 9: Ruling: added PATCH /me (display name) because the bid view shows driver names and nothing could set one — cost: none.
+- Task 10: Ruling: ChapaClient and ChapaEscrowProvider merged into one ChapaEscrowProvider (thin mapping; tested with a stub HttpMessageHandler) — cost: none.
+- Task 10: Ruling: Chapa telebirr bank_code undocumented → config Chapa:TelebirrBankCode (look up via GET /v1/banks); Chapa phone/account numbers sent in 10-digit local format per docs — cost if wrong: payouts to telebirr fail until configured (visible as Failed payouts).
+- Task 10: Ruling: webhook accepts x-chapa-signature (payload HMAC) or chapa-signature (secret HMAC) per Chapa docs; state only changes after a server-side verify call — cost: none.
+- Task 10: Ruling: added PaymentAttempt entity (one per checkout, unique TxRef) and a unique ledger index (LoadId, Type, ExternalRef) as a second guard against double-recording — cost: none.
+- Task 10: Ruling: payment for an award that already timed out is audited as payment.orphaned for staff refund (no auto-refund) — cost if wrong: staff must refund manually; surfaced in admin in T15.
+- Task 10: Ruling: FIXED TEST HARNESS — ApiFactory now uses UseSetting; ConfigureAppConfiguration values arrived after Program read Jobs:Enabled, so tests had been starting a Hangfire server (90 s runs, flaky fixture start) — cost: none.
+- Task 11: Ruling: pickup and delivery recorded as DeliveryCheckpoint rows (Pickup/Delivery) instead of a DeliveryProof-only entity, so Loads' table isn't extended by Delivery — cost: none.
+- Task 11: Ruling: auto-release clock starts at server receipt (DeliveredAt = now), not device capturedAt; max 5 delivery photos; added GET /loads/{id}/delivery (shipper + awarded carrier) with signed photo URLs, and Pickup_BeforePayment / Deliver_BeforePickup / CapturedAt-in-future tests — cost: none.
+- Task 11: Ruling: ReleaseJobs created as a no-op stub so delivery can schedule it (pre-flight ruling); implemented in T12.
+- Task 12: Ruling: double-payout protection is layered — Load RowVersion on release, unique Payout per load/reference, unique ledger (LoadId,Type,ExternalRef), and an atomic Pending/Failed→Sending claim before calling the provider — repeated 4x, stable — cost: none.
+- Task 12: Ruling: added PayoutStatus.Sending (claim state) and recurring AutoReleaseOverdueAsync (hourly safety net if a scheduled auto-release job is lost); after 8 failed attempts NextAttemptAt=null and staff retry (T15) — cost: a payout stuck in Sending after a crash mid-call needs staff attention (surfaced in admin T15).
+- Task 12: Ruling: confirm-delivery on an already Completed load returns 204 (idempotent double-tap) — cost: none.
+- Task 13: Ruling: added Refund entity + IRefundService (Payments) with Sent/PendingManual/Done; refund ledger (Refund + PlatformFeeAbsorbed = locked collection fee) is booked only when the refund is actually sent or staff mark the manual one done — cost: none.
+- Task 13: Ruling: dispute parties = shipper members + all members of the awarded carrier; resolution needs a note (shown to both); max 5 photos; GET /loads/{id}/disputes for parties — cost: none.
+- Task 14: Ruling: notification copy lives in notification-templates.{en,ti}.json (copied to output) instead of .resx — editable by the owner without a build tool; ti file is empty (falls back to English) until the owner supplies Tigrinya — cost: pilot notifications in English until provided.
+- Task 14: Ruling: new-load fan-out goes to carrier owners + CanBid drivers whose matching truck was seen within 24 h inside the default radius (drivers without bid rights aren't pinged); push payload carries data.type; a device token re-registered by another user moves to them — cost: none.
+- Task 14: Ruling: added PublishLoad_StaleTruckLocation, NewBid_NotifiesShipper, InvalidToken_IsRemoved, Devices register/delete tests — cost: none.
+- Task 15: Ruling: whole /admin group requires Staff; settings, catalogues and audit additionally require Admin; document review now notifies the uploader (DocumentApproved/Rejected) — cost: none.
+- Task 15: Ruling: added GET /admin/payments/orphaned (paid-after-timeout and amount-mismatch audit entries) and settings validation (0–50 %, 0<min≤default≤max≤1000 km) — cost: none.
+- Task 15: Ruling: payout retry allowed only for Failed/BlockedNoAccount; a payout stuck in Sending (crash mid-call) is visible in /admin/payouts but needs a check in the Chapa dashboard — deferred.
+- Task 16: Ruling: Startup_MissingJwtKey_FailsFast passed immediately — that check (ValidateOnStart) was built in T3; the test pins existing behaviour. Cors test was red first — cost: none.
+- Task 16: Ruling: no Docker HEALTHCHECK (aspnet image has no curl); platform probe on /health instead. MigrateOnStartup=true for the single-instance pilot; README says use a migration bundle when scaling out — cost if wrong: concurrent migrations if scaled out without changing it.
+- Task 16: Ruling: fixed build warnings (Firebase CredentialFactory, unused param, test nullability); FCM Message.Token kept (marked obsolete in favour of Fid, but Capacitor provides registration tokens) — cost: revisit when FirebaseAdmin removes Token.
+- Task 16: Ruling: live smoke run against LocalDB freight_dev with Hangfire on: migrations applied, job server + recurring jobs ran, /health ok, /auth/otp 202, /truck-types seeded. EF warned about Take without OrderBy in job batches → added oldest-first ordering — cost: none.
+- Final review: fresh reviewer (opus) — verdict "With fixes"; 0 Critical, 5 Important.
+- Final: fixed bid edit/withdraw racing award — BidEdit_ReadBeforeAward_SavedAfterAward_Conflicts RED→GREEN, suite 233/233
+- Final: fixed release paid from bid row instead of collected amount — Release_PaysFromCollectedAmount_NotBidRow RED→GREEN, suite 233/233
+- Final: fixed unaudited double payment after re-award — LatePaymentOnExpiredAttempt_AfterReaward_IsAudited RED→GREEN, suite 233/233
+- Final: fixed payout stuck in Pending — StalePendingPayout_IsRetriedByJob RED→GREEN, suite 233/233
+- Final: fixed award without eligibility re-check — Award_BidderSuspendedAfterBidding_Rejected RED→GREEN, suite 233/233
+- Final: fixed payout that succeeded but reported failure — PayoutAcceptedButReportedFailed_ReconcilesWithoutSecondTransfer + VerifyPayout_MapsStatus RED→GREEN, suite 233/233
+- Final: fixed (re-graded from Minor: carrier money stuck) fees raised between bid and award — Award_WhenFeesRoseSinceBid_RejectedUpFront RED→GREEN, suite 233/233
+- Final: fixed (re-graded from Minor: load stuck forever) lost payment-timeout job — LostPaymentTimeoutJob_SweepReopens RED→GREEN, suite 233/233
+- Final: fixed (re-graded from Minor: ex-employer can view national ID) former owner document access — FormerOwner_CannotReadExDriversId RED→GREEN, suite 233/233
+- Final: Ruling: Chapa transfer-verify endpoint assumed to be GET /v1/transfers/verify/{reference}; unclear answers are treated as Pending (never re-send when unsure) — cost if wrong: failed payouts wait for staff instead of auto-reconciling; confirm against Chapa docs before go-live.
+- Final: Ruling: payouts stuck in Sending (crash mid-call) still need staff + Chapa dashboard — cost: rare manual step.
+- Final: Ruling: document-expiry reminder notifications stay in Phase 2 per spec §10 — cost: drivers learn of expiry when bidding is blocked.
+- Final: Ruling: Support may retry payouts and resolve disputes (spec gives Support "disputes") — cost: none.
+- Final: minor (deferred): two staff resolving the same dispute at once can leave a mismatched record; a failure after marking Resolved can't be re-resolved (no Dispute concurrency token).
+- Final: minor (deferred): OTP attempt counter and refresh-token rotation aren't atomic under parallel requests.
+- Final: minor (deferred): Chapa "chapa-signature" header is a static value (replayable); verify call still guards state.
+- Final: minor (deferred): forwarded headers trusted from any network — must run behind the ingress.
+- Final: minor (deferred): "00251…" phone prefix rejected.
+- Final: minor (deferred): local file-link signing falls back to the JWT key.
