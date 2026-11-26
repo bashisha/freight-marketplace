@@ -1,6 +1,7 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { provideRouter, Routes } from '@angular/router';
 
 import { ApiService } from '../app/core/api.service';
@@ -17,6 +18,8 @@ export function setupCore(routes: Routes = []) {
       provideRouter(routes),
       provideHttpClient(withInterceptors([errorInterceptor, authInterceptor])),
       provideHttpClientTesting(),
+      // Dialogs close at once (jsdom never fires the end of a CSS animation).
+      { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
     ],
   });
   return {

@@ -4,6 +4,7 @@ import { authGuard, roleGuard } from './core/guards';
 import { LoginPage } from './features/auth/login.page';
 import { SetupPage } from './features/auth/setup.page';
 import { PlaceholderPage } from './features/placeholder/placeholder.page';
+import { queueRoutes } from './features/queue/queue.routes';
 import { ShellComponent } from './shell/shell.component';
 
 const admin = [roleGuard('Admin')];
@@ -17,7 +18,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'queue' },
-      { path: 'queue', component: PlaceholderPage, data: { title: 'Verification queue' }, title: 'Queue · Freight staff' },
+      ...queueRoutes,
       { path: 'disputes', component: PlaceholderPage, data: { title: 'Disputes' }, title: 'Disputes · Freight staff' },
       { path: 'loads', component: PlaceholderPage, data: { title: 'Loads' }, title: 'Loads · Freight staff' },
       { path: 'people', component: PlaceholderPage, data: { title: 'Users & carriers' }, title: 'People · Freight staff' },
