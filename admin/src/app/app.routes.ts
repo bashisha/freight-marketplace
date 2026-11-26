@@ -5,6 +5,7 @@ import { LoginPage } from './features/auth/login.page';
 import { SetupPage } from './features/auth/setup.page';
 import { PlaceholderPage } from './features/placeholder/placeholder.page';
 import { queueRoutes } from './features/queue/queue.routes';
+import { disputeRoutes } from './features/disputes/disputes.routes';
 import { ShellComponent } from './shell/shell.component';
 
 const admin = [roleGuard('Admin')];
@@ -19,7 +20,7 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'queue' },
       ...queueRoutes,
-      { path: 'disputes', component: PlaceholderPage, data: { title: 'Disputes' }, title: 'Disputes · Freight staff' },
+      ...disputeRoutes,
       { path: 'loads', component: PlaceholderPage, data: { title: 'Loads' }, title: 'Loads · Freight staff' },
       { path: 'people', component: PlaceholderPage, data: { title: 'Users & carriers' }, title: 'People · Freight staff' },
       { path: 'account', component: PlaceholderPage, data: { title: 'My account' }, title: 'Account · Freight staff' },
