@@ -116,4 +116,13 @@ public class AuthTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().GetAsync("/me")).StatusCode);
     }
+
+    [Fact]
+    public async Task UpdateDisplayName()
+    {
+        var (client, _) = await TestAuth.SignInAsync(factory);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PatchAsJsonAsync("/me", new { displayName = "  Haile G.  " })).StatusCode);
+        Assert.Contains("\"displayName\":\"Haile G.\"", await client.GetStringAsync("/me"));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await client.PatchAsJsonAsync("/me", new { displayName = new string('x', 101) })).StatusCode);
+    }
 }

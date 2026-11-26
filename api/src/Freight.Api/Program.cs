@@ -1,4 +1,5 @@
 using Freight.Api.Modules.Accounts;
+using Freight.Api.Modules.Bids;
 using Freight.Api.Modules.Carriers;
 using Freight.Api.Modules.Loads;
 using Freight.Api.Modules.Notifications;
@@ -32,6 +33,12 @@ builder.Services.AddScoped<IPayoutAccountService>(sp => sp.GetRequiredService<Ve
 builder.Services.AddScoped<IEligibilityService>(sp => sp.GetRequiredService<VerificationService>());
 builder.Services.AddScoped<ILoadService, LoadService>();
 builder.Services.AddScoped<ILoadSearch, LoadSearch>();
+builder.Services.AddScoped<IBidService, BidService>();
+builder.Services.AddScoped<IBidQueries, BidQueries>();
+builder.Services.AddScoped<BidLoadHooks>();
+builder.Services.AddScoped<ILoadViewerRule>(sp => sp.GetRequiredService<BidLoadHooks>());
+builder.Services.AddScoped<ILoadCancelHook>(sp => sp.GetRequiredService<BidLoadHooks>());
+builder.Services.AddScoped<INearbyAnnotator>(sp => sp.GetRequiredService<BidLoadHooks>());
 builder.Services.AddSingleton<INotifier, NullNotifier>();
 
 // Shared
@@ -57,6 +64,7 @@ app.MapStaffAuth();
 app.MapCarriers();
 app.MapVerification();
 app.MapLoads();
+app.MapBids();
 LocalFileStore.MapEndpoint(app);
 app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
 {

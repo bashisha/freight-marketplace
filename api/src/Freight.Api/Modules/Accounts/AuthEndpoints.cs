@@ -7,6 +7,7 @@ namespace Freight.Api.Modules.Accounts;
 public record OtpRequest(string Phone);
 public record VerifyRequest(string Phone, string Code);
 public record RefreshRequest(string RefreshToken);
+public record UpdateMeRequest(string? DisplayName);
 
 public static class AuthEndpoints
 {
@@ -55,6 +56,17 @@ public static class AuthEndpoints
         {
             var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == me.UserId) ?? throw new NotFoundException();
             return Results.Ok(new { userId = user.Id, phone = user.PhoneNumber, displayName = user.DisplayName });
+        }).RequireAuthorization();
+
+        app.MapPatch("/me", async (UpdateMeRequest req, ICurrentUser me, AppDbContext db) =>
+        {
+            var name = req.DisplayName?.Trim();
+            if (string.IsNullOrEmpty(name) || name.Length > 100)
+                throw new DomainException("display_name_invalid", "Enter a name up to 100 characters.", StatusCodes.Status422UnprocessableEntity);
+            var user = await db.Users.SingleAsync(u => u.Id == me.UserId);
+            user.DisplayName = name;
+            await db.SaveChangesAsync();
+            return Results.NoContent();
         }).RequireAuthorization();
 
         return app;

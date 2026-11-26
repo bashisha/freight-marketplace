@@ -1,4 +1,5 @@
 using Freight.Api.Modules.Accounts;
+using Freight.Api.Modules.Bids;
 using Freight.Api.Modules.Carriers;
 using Freight.Api.Modules.Loads;
 using Freight.Api.Modules.Shippers;
@@ -30,6 +31,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider c
     public DbSet<PayoutAccount> PayoutAccounts => Set<PayoutAccount>();
     public DbSet<CargoType> CargoTypes => Set<CargoType>();
     public DbSet<Load> Loads => Set<Load>();
+    public DbSet<Bid> Bids => Set<Bid>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {

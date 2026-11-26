@@ -57,8 +57,11 @@ public static class VerificationEndpoints
                 .ToListAsync());
         });
 
-        app.MapGet("/me/eligibility", async (Guid truckId, Guid driverUserId, ICurrentUser me, IEligibilityService eligibility) =>
-            Results.Ok(await eligibility.CheckAsync(me.UserId, driverUserId, truckId))).RequireAuthorization();
+        app.MapGet("/me/eligibility", async (Guid truckId, Guid driverUserId, Guid? loadId, ICurrentUser me, IEligibilityService eligibility, AppDbContext db) =>
+        {
+            var load = loadId is { } id ? await db.Loads.AsNoTracking().SingleOrDefaultAsync(l => l.Id == id) ?? throw new NotFoundException() : null;
+            return Results.Ok(await eligibility.CheckAsync(me.UserId, driverUserId, truckId, load?.RequiredTruckTypeId, load?.WeightTonnes));
+        }).RequireAuthorization();
 
         return app;
     }
