@@ -1,3 +1,4 @@
+using Freight.Api.Modules.Accounts;
 using Freight.Api.Modules.Payments;
 using Freight.Api.Shared;
 using Freight.Api.Shared.Audit;
@@ -14,6 +15,9 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
 
+// Modules
+builder.Services.AddAccounts(config);
+
 // Shared
 builder.Services.AddScoped<IAuditLog, AuditLog>();
 builder.Services.AddScoped<ISettingsService, SettingsService>();
@@ -23,6 +27,11 @@ builder.Services.AddScoped<ILedger, Ledger>();
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
+
+app.MapAuth();
 app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
 {
     ResponseWriter = (ctx, report) => ctx.Response.WriteAsync(report.Status == Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus.Healthy ? "ok" : "unhealthy"),

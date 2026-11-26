@@ -1,15 +1,20 @@
+using Freight.Api.Modules.Accounts;
 using Freight.Api.Modules.Payments;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Freight.Api.Shared.Audit;
 using Freight.Api.Shared.Settings;
 using Microsoft.EntityFrameworkCore;
 
 namespace Freight.Api.Shared;
 
-public class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider clock) : DbContext(options)
+public class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider clock) : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options)
 {
     public DbSet<PlatformSettings> PlatformSettings => Set<PlatformSettings>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
     public DbSet<LedgerEntry> LedgerEntries => Set<LedgerEntry>();
+    public DbSet<OtpCode> OtpCodes => Set<OtpCode>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
