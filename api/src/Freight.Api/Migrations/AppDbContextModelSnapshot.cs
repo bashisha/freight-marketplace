@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using NetTopologySuite.Geometries;
 
 #nullable disable
 
@@ -183,6 +184,211 @@ namespace Freight.Api.Migrations
                     b.ToTable("RefreshTokens");
                 });
 
+            modelBuilder.Entity("Freight.Api.Modules.Carriers.Carrier", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("IsCompany")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Carriers");
+                });
+
+            modelBuilder.Entity("Freight.Api.Modules.Carriers.CarrierMember", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("CanBid")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("CarrierId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("IsDriver")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsOwner")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CarrierId");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("CarrierMembers");
+                });
+
+            modelBuilder.Entity("Freight.Api.Modules.Carriers.Invitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("AcceptedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("CanBid")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("CarrierId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Phone");
+
+                    b.ToTable("Invitations");
+                });
+
+            modelBuilder.Entity("Freight.Api.Modules.Carriers.Truck", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("CapacityTonnes")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<Guid>("CarrierId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Point>("LastKnownLocation")
+                        .HasColumnType("geography");
+
+                    b.Property<DateTimeOffset?>("LastLocationAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("PlateNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("TruckTypeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CarrierId");
+
+                    b.HasIndex("PlateNumber")
+                        .IsUnique();
+
+                    b.HasIndex("TruckTypeId");
+
+                    b.ToTable("Trucks");
+                });
+
+            modelBuilder.Entity("Freight.Api.Modules.Carriers.TruckType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("TruckTypes");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("7a000000-0000-4000-8000-000000000001"),
+                            Active = true,
+                            Code = "flatbed",
+                            Name = "Flatbed"
+                        },
+                        new
+                        {
+                            Id = new Guid("7a000000-0000-4000-8000-000000000002"),
+                            Active = true,
+                            Code = "box",
+                            Name = "Box / covered"
+                        },
+                        new
+                        {
+                            Id = new Guid("7a000000-0000-4000-8000-000000000003"),
+                            Active = true,
+                            Code = "tipper",
+                            Name = "Tipper / dump"
+                        },
+                        new
+                        {
+                            Id = new Guid("7a000000-0000-4000-8000-000000000004"),
+                            Active = true,
+                            Code = "tanker",
+                            Name = "Tanker"
+                        },
+                        new
+                        {
+                            Id = new Guid("7a000000-0000-4000-8000-000000000005"),
+                            Active = true,
+                            Code = "refrigerated",
+                            Name = "Refrigerated"
+                        },
+                        new
+                        {
+                            Id = new Guid("7a000000-0000-4000-8000-000000000006"),
+                            Active = true,
+                            Code = "livestock",
+                            Name = "Livestock"
+                        });
+                });
+
             modelBuilder.Entity("Freight.Api.Modules.Payments.LedgerEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -213,6 +419,53 @@ namespace Freight.Api.Migrations
                     b.HasIndex("LoadId");
 
                     b.ToTable("LedgerEntries");
+                });
+
+            modelBuilder.Entity("Freight.Api.Modules.Shippers.ShipperMember", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("ShipperOrgId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("ShipperOrgId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("ShipperMembers");
+                });
+
+            modelBuilder.Entity("Freight.Api.Modules.Shippers.ShipperOrg", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("IsBusiness")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ShipperOrgs");
                 });
 
             modelBuilder.Entity("Freight.Api.Shared.Audit.AuditEntry", b =>
@@ -465,6 +718,34 @@ namespace Freight.Api.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Freight.Api.Modules.Carriers.CarrierMember", b =>
+                {
+                    b.HasOne("Freight.Api.Modules.Carriers.Carrier", "Carrier")
+                        .WithMany("Members")
+                        .HasForeignKey("CarrierId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Carrier");
+                });
+
+            modelBuilder.Entity("Freight.Api.Modules.Carriers.Truck", b =>
+                {
+                    b.HasOne("Freight.Api.Modules.Carriers.Carrier", null)
+                        .WithMany("Trucks")
+                        .HasForeignKey("CarrierId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Freight.Api.Modules.Carriers.TruckType", "TruckType")
+                        .WithMany()
+                        .HasForeignKey("TruckTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("TruckType");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
@@ -514,6 +795,13 @@ namespace Freight.Api.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Freight.Api.Modules.Carriers.Carrier", b =>
+                {
+                    b.Navigation("Members");
+
+                    b.Navigation("Trucks");
                 });
 #pragma warning restore 612, 618
         }
