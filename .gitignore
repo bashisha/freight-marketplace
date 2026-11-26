@@ -1,0 +1,7 @@
+.superpowers/
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+api/src/Freight.Api/uploads/
