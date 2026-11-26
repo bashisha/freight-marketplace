@@ -1,0 +1,17 @@
+{
+  "app": { "name": "Freight" },
+  "common": {
+    "retry": "Try again",
+    "offline": "You're offline. Showing what was saved last.",
+    "lastUpdated": "Last updated {{time}}",
+    "save": "Save",
+    "cancel": "Cancel",
+    "continue": "Continue",
+    "loading": "Loading…",
+    "back": "Back"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "offline": "No connection. Check your internet and try again."
+  }
+}

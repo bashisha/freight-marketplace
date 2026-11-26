@@ -1,0 +1,7 @@
+// For information on how to create your own theme, please refer to:
+// https://ionicframework.com/docs/theming/
+
+:root {
+  // Ge'ez script (Tigrinya, Amharic) first; Latin falls through to the system font.
+  --ion-font-family: 'Noto Sans Ethiopic', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
