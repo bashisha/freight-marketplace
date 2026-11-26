@@ -139,7 +139,7 @@ public class AdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task SuspendUser_BlocksBiddingAndRefresh()
     {
-        var support = await Support();
+        var support = await Admin(); // Admin-only since the admin web app
         var (shipper, _) = await TestAuth.SignInAsync(factory);
         var loadId = await Loads.LoadSetup.PostAsync(factory, shipper);
         var phone = TestAuth.NewPhone();
@@ -199,7 +199,7 @@ public class AdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task ManualRefund_MarkDone_Reconciles()
     {
-        var support = await Support();
+        var support = await Admin(); // Admin-only since the admin web app
         var s = await AwardSetup.PaidAsync(factory);
         var form = new MultipartFormDataContent { { new StringContent("other"), "reason" }, { new StringContent("Cancel please") , "description" } };
         var id = (await (await s.Shipper.PostAsync($"/loads/{s.LoadId}/disputes", form)).Content.ReadFromJsonAsync<IdResponse>())!.Id;
@@ -219,7 +219,7 @@ public class AdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task FailedPayout_ListedAndRetried()
     {
-        var support = await Support();
+        var support = await Admin(); // Admin-only since the admin web app
         var s = await DeliverySetup.DeliveredAsync(factory);
         await VerificationSetup.AddApprovedPayoutAccountAsync(factory, s.A.Owner);
         factory.Escrow.FailNextPayouts = 1;
