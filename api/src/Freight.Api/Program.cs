@@ -48,7 +48,7 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
     // Admin web app origin(s) plus mobile app origins (Capacitor WebView, ionic serve).
     var origins = $"{config["Admin:Origin"]},{config["Cors:Origins"]}"
         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-    p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod();
+    p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().WithExposedHeaders(Paging.TotalHeader);
 }));
 
 // Shared
@@ -143,7 +143,7 @@ app.MapPayments();
 app.MapDelivery();
 app.MapDisputes();
 app.MapNotifications();
-app.MapGroup("/admin").RequireAuthorization(StaffAuthEndpoints.StaffPolicy).MapAdminVerification().MapAdminOps().MapAdminStaff().MapAdminSuspensions();
+app.MapGroup("/admin").RequireAuthorization(StaffAuthEndpoints.StaffPolicy).MapAdminVerification().MapAdminOps().MapAdminStaff().MapAdminSuspensions().MapAdminLookups();
 LocalFileStore.MapEndpoint(app);
 if (devFakes) Freight.Api.Dev.DevFakes.MapDevFakes(app);
 app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions

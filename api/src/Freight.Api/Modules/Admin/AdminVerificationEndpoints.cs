@@ -15,10 +15,14 @@ public static class AdminVerificationEndpoints
     {
         admin.MapGet("/ping", () => Results.Ok("pong"));
 
-        admin.MapGet("/verification/queue", async (string? type, AppDbContext db) =>
+        admin.MapGet("/verification/queue", async (string? type, int? page, int? pageSize, AppDbContext db) =>
         {
             var docs = db.Documents.AsNoTracking().Where(d => d.Status == DocStatus.Pending);
             if (Enum.TryParse<DocumentType>(type, true, out var t)) docs = docs.Where(d => d.Type == t);
+            var size = Math.Clamp(pageSize ?? Paging.MaxSize, 1, Paging.MaxSize);
+            var skip = (Math.Max(page ?? 1, 1) - 1) * size;
+            var documentsTotal = await docs.CountAsync();
+            var payoutAccountsTotal = await db.PayoutAccounts.CountAsync(a => a.Status == DocStatus.Pending);
             var documents = await (from d in docs
                                    join u in db.Users on d.OwnerUserId equals u.Id
                                    join c in db.Carriers on d.CarrierId equals c.Id into cs
@@ -30,7 +34,7 @@ public static class AdminVerificationEndpoints
                                    {
                                        d.Id, type = d.Type.ToString(), d.OwnerUserId, ownerPhone = u.PhoneNumber, ownerName = u.DisplayName,
                                        carrierName = c == null ? null : c.Name, truckPlate = tr == null ? null : tr.PlateNumber, d.ExpiresOn, d.CreatedAt,
-                                   }).Take(200).ToListAsync();
+                                   }).Skip(skip).Take(size).ToListAsync();
             var payoutAccounts = await (from a in db.PayoutAccounts.AsNoTracking()
                                         join c in db.Carriers on a.CarrierId equals c.Id
                                         join u in db.Users on c.OwnerUserId equals u.Id
@@ -40,12 +44,16 @@ public static class AdminVerificationEndpoints
                                         {
                                             a.Id, carrierName = c.Name, ownerName = u.DisplayName, ownerPhone = u.PhoneNumber,
                                             kind = a.Kind.ToString(), a.BankCode, a.AccountNumber, a.AccountName, a.CreatedAt,
-                                        }).Take(200).ToListAsync();
-            return Results.Ok(new { documents, payoutAccounts });
+                                        }).Skip(skip).Take(size).ToListAsync();
+            return Results.Ok(new { documents, payoutAccounts, documentsTotal, payoutAccountsTotal });
         });
 
-        admin.MapGet("/documents/{id:guid}/file", async (Guid id, ICurrentUser me, IVerificationService verification) =>
-            Results.Ok(new { url = await verification.GetDocumentUrlAsync(id, me.UserId, asStaff: true) }));
+        admin.MapGet("/documents/{id:guid}/file", async (Guid id, HttpContext http, ICurrentUser me, IVerificationService verification) =>
+        {
+            var url = await verification.GetDocumentUrlAsync(id, me.UserId, asStaff: true);
+            http.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(new { url });
+        });
 
         admin.MapPost("/documents/{id:guid}/approve", async (Guid id, ICurrentUser me, IVerificationService verification) =>
         {
@@ -71,7 +79,7 @@ public static class AdminVerificationEndpoints
             return Results.NoContent();
         });
 
-        admin.MapGet("/users", async (string? query, AppDbContext db) =>
+        admin.MapGet("/users", async (string? query, int? page, int? pageSize, HttpContext http, AppDbContext db) =>
         {
             var q = (query ?? "").Trim();
             var users = db.Users.AsNoTracking();
@@ -86,9 +94,9 @@ public static class AdminVerificationEndpoints
                                      orderby u.CreatedAt descending
                                      select new
                                      {
-                                         u.Id, phone = u.PhoneNumber, u.Email, u.DisplayName, u.IsSuspended, u.CreatedAt,
+                                         u.Id, phone = u.PhoneNumber, u.Email, u.DisplayName, u.IsSuspended, u.AccessBlocked, u.CreatedAt,
                                          carrierName = c == null ? null : c.Name, isOwner = m != null && m.IsOwner, isDriver = m != null && m.IsDriver,
-                                     }).Take(50).ToListAsync());
+                                     }).PageAsync(http, page, pageSize));
         });
 
         return admin;

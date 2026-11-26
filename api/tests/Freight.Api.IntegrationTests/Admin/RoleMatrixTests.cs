@@ -29,6 +29,10 @@ public class RoleMatrixTests(ApiFactory factory) : IClassFixture<ApiFactory>
         { "PUT", "/admin/settings" },
         { "POST", "/admin/truck-types" },
         { "POST", "/admin/cargo-types" },
+        { "PATCH", $"/admin/truck-types/{Id}" },
+        { "PATCH", $"/admin/cargo-types/{Id}" },
+        { "GET", "/admin/truck-types" },
+        { "GET", "/admin/cargo-types" },
         { "GET", "/admin/staff" },
         { "POST", "/admin/staff" },
     };
@@ -48,6 +52,12 @@ public class RoleMatrixTests(ApiFactory factory) : IClassFixture<ApiFactory>
         { "GET", "/admin/users" },
         { "GET", "/admin/payouts" },
         { "GET", "/admin/refunds" },
+        { "GET", $"/admin/disputes/{Id}" },
+        { "GET", $"/admin/disputes/{Id}/photos/0" },
+        { "GET", $"/admin/loads/{Id}/checkpoints/Delivery/photos/0" },
+        { "GET", "/admin/carriers" },
+        { "GET", $"/admin/carriers/{Id}" },
+        { "GET", $"/admin/users/{Id}" },
     };
 
     private static HttpRequestMessage Request(string method, string path) =>
