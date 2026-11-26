@@ -1,6 +1,8 @@
 using Freight.Api.Modules.Accounts;
 using Freight.Api.Modules.Bids;
 using Freight.Api.Modules.Carriers;
+using Freight.Api.Modules.Delivery;
+using Freight.Api.Modules.Release;
 using Freight.Api.Modules.Loads;
 using Freight.Api.Modules.Notifications;
 using Freight.Api.Modules.Shippers;
@@ -59,6 +61,8 @@ builder.Services.AddHttpClient<IEscrowProvider, ChapaEscrowProvider>((sp, http) 
     http.BaseAddress = new Uri(sp.GetRequiredService<IOptions<ChapaOptions>>().Value.BaseUrl));
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<PaymentJobs>();
+builder.Services.AddScoped<IDeliveryService, DeliveryService>();
+builder.Services.AddScoped<ReleaseJobs>();
 
 // Background jobs
 var jobsEnabled = config.GetValue("Jobs:Enabled", true);
@@ -87,6 +91,7 @@ app.MapVerification();
 app.MapLoads();
 app.MapBids();
 app.MapPayments();
+app.MapDelivery();
 LocalFileStore.MapEndpoint(app);
 app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
 {

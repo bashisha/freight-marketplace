@@ -442,6 +442,45 @@ namespace Freight.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Freight.Api.Modules.Delivery.DeliveryCheckpoint", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CapturedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("LoadId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Point>("Location")
+                        .IsRequired()
+                        .HasColumnType("geography");
+
+                    b.PrimitiveCollection<string>("PhotoKeys")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LoadId", "Kind")
+                        .IsUnique();
+
+                    b.ToTable("DeliveryCheckpoints");
+                });
+
             modelBuilder.Entity("Freight.Api.Modules.Loads.CargoType", b =>
                 {
                     b.Property<Guid>("Id")
