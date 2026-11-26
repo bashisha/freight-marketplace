@@ -37,6 +37,9 @@ public static class LoadEndpoints
             return Results.Ok(list.Select(View));
         });
 
+        g.MapGet("/nearby", async ([Microsoft.AspNetCore.Http.AsParameters] NearbyQuery q, ICurrentUser me, ILoadSearch search) =>
+            Results.Ok(await search.NearbyAsync(me.UserId, q)));
+
         g.MapGet("/{id:guid}", async (Guid id, ICurrentUser me, ILoadService loads, AppDbContext db) =>
         {
             var load = await db.Loads.AsNoTracking().Include(l => l.CargoType).Include(l => l.RequiredTruckType)

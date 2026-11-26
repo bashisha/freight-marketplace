@@ -31,6 +31,7 @@ builder.Services.AddScoped<IVerificationService>(sp => sp.GetRequiredService<Ver
 builder.Services.AddScoped<IPayoutAccountService>(sp => sp.GetRequiredService<VerificationService>());
 builder.Services.AddScoped<IEligibilityService>(sp => sp.GetRequiredService<VerificationService>());
 builder.Services.AddScoped<ILoadService, LoadService>();
+builder.Services.AddScoped<ILoadSearch, LoadSearch>();
 builder.Services.AddSingleton<INotifier, NullNotifier>();
 
 // Shared
