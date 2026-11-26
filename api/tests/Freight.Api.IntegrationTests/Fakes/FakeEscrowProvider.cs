@@ -16,6 +16,9 @@ public class FakeEscrowProvider : IEscrowProvider
     /// <summary>Number of upcoming payout calls that should fail.</summary>
     public int FailNextPayouts;
     public bool RefundsUnsupported;
+    /// <summary>Next payout is carried out by the provider but the response is lost (we see a failure).</summary>
+    public bool AcceptButReportFailureNext;
+    public ConcurrentDictionary<string, bool> Transferred { get; } = new();
 
     public Task<CheckoutSession> StartCollectionAsync(CollectionRequest r)
     {
@@ -31,10 +34,20 @@ public class FakeEscrowProvider : IEscrowProvider
     public Task<TransferResult> PayOutAsync(PayoutRequest r)
     {
         Payouts.Enqueue(r);
+        if (AcceptButReportFailureNext)
+        {
+            AcceptButReportFailureNext = false;
+            Transferred[r.Reference] = true;
+            return Task.FromResult(new TransferResult(false, null, "timeout"));
+        }
         if (Interlocked.Decrement(ref FailNextPayouts) >= 0) return Task.FromResult(new TransferResult(false, null, "Insufficient Balance"));
         Interlocked.Exchange(ref FailNextPayouts, 0);
+        Transferred[r.Reference] = true;
         return Task.FromResult(new TransferResult(true, $"chapa-{r.Reference}", null));
     }
+
+    public Task<PayoutCheck> VerifyPayoutAsync(string reference) =>
+        Task.FromResult(Transferred.ContainsKey(reference) ? PayoutCheck.Succeeded : PayoutCheck.NotFound);
 
     public Task<RefundResult> RefundAsync(RefundRequest r)
     {

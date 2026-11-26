@@ -53,6 +53,11 @@ public class BidService(AppDbContext db, ICarrierService carriers, IEligibilityS
         {
             await db.SaveChangesAsync();
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            // The load was awarded (or the bid changed) between our read and this write.
+            throw Closed();
+        }
         catch (DbUpdateException)
         {
             // Two people from the same carrier bidding at once: the unique index keeps one active bid.
@@ -79,7 +84,14 @@ public class BidService(AppDbContext db, ICarrierService carriers, IEligibilityS
         EnsureOpen(load);
         bid.Status = BidStatus.Withdrawn;
         bid.UpdatedAt = clock.GetUtcNow();
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw Closed();
+        }
     }
 
     private void EnsureOpen(Load load)

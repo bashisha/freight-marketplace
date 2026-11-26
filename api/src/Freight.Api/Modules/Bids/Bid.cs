@@ -18,6 +18,8 @@ public class Bid : Entity
     public string? Note { get; set; }
     public BidStatus Status { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+    /// <summary>Concurrency token: an award and a bid edit/withdraw can't both win.</summary>
+    public byte[] RowVersion { get; set; } = [];
 }
 
 public class BidConfig : IEntityTypeConfiguration<Bid>
@@ -27,6 +29,7 @@ public class BidConfig : IEntityTypeConfiguration<Bid>
         b.Property(x => x.Amount).HasPrecision(18, 2);
         b.Property(x => x.Note).HasMaxLength(500);
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.RowVersion).IsRowVersion();
         // One active bid per carrier per load, enforced by the database too.
         b.HasIndex(x => new { x.LoadId, x.CarrierId }).IsUnique().HasFilter("[Status] = 'Active'");
         b.HasIndex(x => new { x.LoadId, x.Status });

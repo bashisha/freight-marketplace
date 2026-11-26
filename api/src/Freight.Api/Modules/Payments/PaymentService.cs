@@ -49,6 +49,7 @@ public interface IPaymentService
 
 public class PaymentService(AppDbContext db, ILoadService loads, IEscrowProvider escrow, ISettingsService settings,
     IJobScheduler jobs, IAuditLog audit, INotifier notifier, IShipperService shippers, IOptions<ChapaOptions> chapa,
+    Verification.IEligibilityService eligibility,
     TimeProvider clock, ILogger<PaymentService> log) : IPaymentService
 {
     public async Task<CheckoutSession> AwardAsync(Guid loadId, Guid bidId, Guid shipperUserId)
@@ -61,6 +62,14 @@ public class PaymentService(AppDbContext db, ILoadService loads, IEscrowProvider
             throw new DomainException("award_window_closed", "The time to award this load has passed. Post it again.");
         var bid = await db.Bids.SingleOrDefaultAsync(b => b.Id == bidId && b.LoadId == loadId && b.Status == BidStatus.Active)
                   ?? throw new DomainException("bid_not_active", "That bid is no longer available.");
+        // The bid must still be payable at today's fees, and its carrier still eligible (documents, suspension).
+        PayoutCalculator.Calculate(bid.Amount, FeeRates.From(s));
+        var check = await eligibility.CheckAsync(bid.PlacedByUserId, bid.DriverUserId, bid.TruckId, load.RequiredTruckTypeId, load.WeightTonnes);
+        if (!check.Ok)
+            throw new DomainException("not_eligible", "This carrier can't be awarded right now.") { Details = new { reasons = check.Reasons } };
+        // Always write the bid row so its RowVersion moves and a concurrent edit/withdraw conflicts (even at the same timestamp).
+        bid.UpdatedAt = now;
+        db.Entry(bid).Property(b => b.UpdatedAt).IsModified = true;
 
         load.TransitionTo(LoadStatus.AwardedPaymentPending, now);
         load.AwardedBidId = bid.Id;
@@ -116,9 +125,9 @@ public class PaymentService(AppDbContext db, ILoadService loads, IEscrowProvider
         var load = await db.Loads.SingleAsync(l => l.Id == attempt.LoadId);
         if (load.Status != LoadStatus.AwardedPaymentPending || load.AwardedBidId != attempt.BidId)
         {
-            // Paid for an award that already timed out or was replaced: staff must refund by hand.
-            if (load.AwardedBidId != attempt.BidId || load.Status == LoadStatus.Open)
-                await audit.RecordAsync(null, "payment.orphaned", nameof(Load), load.Id, new { txRef, status.Amount });
+            // Paid, but this checkout isn't the one that funded the load (expired, replaced, or a second payment):
+            // the shipper has been charged for nothing, so staff must refund by hand.
+            await audit.RecordAsync(null, "payment.orphaned", nameof(Load), load.Id, new { txRef, status.Amount });
             return;
         }
         if (status.Amount != attempt.Amount)
@@ -196,6 +205,20 @@ public class PaymentJobs(AppDbContext db, IPaymentService payments, ISettingsSer
         }
         foreach (var user in await shippers.MemberUserIdsAsync(load.ShipperOrgId))
             await notifier.NotifyAsync(user, NotificationType.PaymentFailed, new Dictionary<string, string> { ["loadId"] = loadId.ToString() });
+    }
+
+    /// <summary>Recurring safety net: time out awards whose scheduled timeout job was lost.</summary>
+    public async Task ExpireStalePaymentsAsync()
+    {
+        var cutoff = clock.GetUtcNow().AddMinutes(-(await settings.GetAsync()).PaymentTimeoutMinutes);
+        var ids = await db.Loads.AsNoTracking()
+            .Where(l => l.Status == LoadStatus.AwardedPaymentPending && l.AwardedAt <= cutoff)
+            .OrderBy(l => l.AwardedAt).Select(l => l.Id).Take(100).ToListAsync();
+        foreach (var id in ids)
+        {
+            db.ChangeTracker.Clear();
+            await PaymentTimeoutAsync(id);
+        }
     }
 
     /// <summary>Recurring: open loads whose deadline plus the award grace period has passed become Expired.</summary>

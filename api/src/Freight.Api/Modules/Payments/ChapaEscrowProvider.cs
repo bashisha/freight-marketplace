@@ -88,6 +88,32 @@ public class ChapaEscrowProvider(HttpClient http, IOptions<ChapaOptions> options
             : new TransferResult(false, null, Str(json.RootElement, "message") ?? $"HTTP {(int)res.StatusCode}");
     }
 
+    /// <summary>
+    /// GET transfers/verify/{reference}. When the answer is unclear (network error, unexpected body) this reports Pending,
+    /// so the caller waits and asks again instead of sending money twice.
+    /// </summary>
+    public async Task<PayoutCheck> VerifyPayoutAsync(string reference)
+    {
+        try
+        {
+            using var res = await http.SendAsync(Request(HttpMethod.Get, $"transfers/verify/{Uri.EscapeDataString(reference)}"));
+            if (res.StatusCode == System.Net.HttpStatusCode.NotFound) return PayoutCheck.NotFound;
+            using var json = await ReadAsync(res);
+            if (!res.IsSuccessStatusCode || !json.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object)
+                return PayoutCheck.Pending;
+            return Str(data, "status")?.ToLowerInvariant() switch
+            {
+                "success" or "successful" => PayoutCheck.Succeeded,
+                "failed" or "cancelled" or "reversed" => PayoutCheck.Failed,
+                _ => PayoutCheck.Pending,
+            };
+        }
+        catch (HttpRequestException)
+        {
+            return PayoutCheck.Pending;
+        }
+    }
+
     public async Task<RefundResult> RefundAsync(RefundRequest r)
     {
         var form = new FormUrlEncodedContent(new Dictionary<string, string>

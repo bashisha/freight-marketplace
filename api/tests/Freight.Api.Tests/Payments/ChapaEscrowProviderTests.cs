@@ -121,4 +121,15 @@ public class ChapaEscrowProviderTests
         Assert.False(provider.VerifyWebhookSignature(body.Replace("load-1-1", "load-9-9"), new HeaderDictionary { ["x-chapa-signature"] = sig }));
         Assert.False(provider.VerifyWebhookSignature(body, new HeaderDictionary()));
     }
+
+    [Theory]
+    [InlineData("success", PayoutCheck.Succeeded)]
+    [InlineData("pending", PayoutCheck.Pending)]
+    [InlineData("failed", PayoutCheck.Failed)]
+    public async Task VerifyPayout_MapsStatus(string chapaStatus, PayoutCheck expected)
+    {
+        var (provider, handler) = Create(_ => "{\"status\":\"success\",\"data\":{\"status\":\"" + chapaStatus + "\",\"reference\":\"payout-1\"}}");
+        Assert.Equal(expected, await provider.VerifyPayoutAsync("payout-1"));
+        Assert.Equal("https://api.chapa.co/v1/transfers/verify/payout-1", handler.Calls.Single().Request.RequestUri!.ToString());
+    }
 }

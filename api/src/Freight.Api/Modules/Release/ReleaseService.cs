@@ -72,7 +72,10 @@ public class ReleaseService(AppDbContext db, IEscrowProvider escrow, IPayoutAcco
         if (load.Status != expected) throw new DomainException("not_releasable", "This load can't be released now.");
 
         var bid = await db.Bids.AsNoTracking().SingleAsync(b => b.Id == load.AwardedBidId);
-        var split = PayoutCalculator.Calculate(bid.Amount, LockedRates(load));
+        // The money actually collected is the basis, not the bid row (which could have been edited around the award).
+        var collected = await db.PaymentAttempts.AsNoTracking()
+            .Where(a => a.LoadId == loadId && a.Status == PaymentAttemptStatus.Paid).Select(a => a.Amount).SingleAsync();
+        var split = PayoutCalculator.Calculate(collected, LockedRates(load));
         var reference = ReferenceFor(loadId);
         var now = clock.GetUtcNow();
 
@@ -130,7 +133,14 @@ public class ReleaseService(AppDbContext db, IEscrowProvider escrow, IPayoutAcco
         TransferResult result;
         try
         {
-            result = await escrow.PayOutAsync(new PayoutRequest(payout.LoadId, payout.Reference, payout.Amount, account));
+            // A previous attempt may have gone through even though we saw an error (e.g. a timeout); ask first.
+            var previous = payout.Attempts > 0 ? await escrow.VerifyPayoutAsync(payout.Reference) : PayoutCheck.NotFound;
+            result = previous switch
+            {
+                PayoutCheck.Succeeded => new TransferResult(true, payout.ProviderRef ?? payout.Reference, null),
+                PayoutCheck.Pending => new TransferResult(false, null, "Previous transfer still processing"),
+                _ => await escrow.PayOutAsync(new PayoutRequest(payout.LoadId, payout.Reference, payout.Amount, account)),
+            };
         }
         catch (Exception ex)
         {
@@ -176,11 +186,17 @@ public class ReleaseJobs(AppDbContext db, IReleaseService release, ISettingsServ
     }
 
     /// <summary>Recurring: retry failed payouts whose backoff has passed, and blocked ones (an account may now be active).</summary>
+    public static readonly TimeSpan StalePending = TimeSpan.FromMinutes(10);
+
     public async Task RetryPayoutsAsync()
     {
         var now = clock.GetUtcNow();
+        var staleBefore = now - StalePending;
         var due = await db.Payouts.AsNoTracking()
-            .Where(p => (p.Status == PayoutStatus.Failed && p.NextAttemptAt != null && p.NextAttemptAt <= now) || p.Status == PayoutStatus.BlockedNoAccount)
+            .Where(p => (p.Status == PayoutStatus.Failed && p.NextAttemptAt != null && p.NextAttemptAt <= now)
+                        || p.Status == PayoutStatus.BlockedNoAccount
+                        // Left Pending by a crash between release and send.
+                        || (p.Status == PayoutStatus.Pending && p.CreatedAt <= staleBefore))
             .OrderBy(p => p.CreatedAt).Select(p => p.Id).Take(100).ToListAsync();
         foreach (var id in due) await release.SendPayoutAsync(id);
     }

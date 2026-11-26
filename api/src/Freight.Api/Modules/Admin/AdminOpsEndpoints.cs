@@ -74,7 +74,7 @@ public static class AdminOpsEndpoints
         admin.MapPost("/payouts/{id:guid}/retry", async (Guid id, ICurrentUser me, AppDbContext db, IReleaseService release, IAuditLog audit) =>
         {
             var payout = await db.Payouts.AsNoTracking().SingleOrDefaultAsync(p => p.Id == id) ?? throw new NotFoundException();
-            if (payout.Status is not (PayoutStatus.Failed or PayoutStatus.BlockedNoAccount))
+            if (payout.Status is not (PayoutStatus.Failed or PayoutStatus.BlockedNoAccount or PayoutStatus.Pending))
                 throw new DomainException("payout_not_retryable", $"This payout is {payout.Status} and can't be retried.");
             await audit.RecordAsync(me.UserId, "payout.retry", nameof(Payout), id);
             await release.SendPayoutAsync(id);

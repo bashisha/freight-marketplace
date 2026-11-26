@@ -155,6 +155,7 @@ if (jobsEnabled)
     app.MapHangfireDashboardWithAuthorizationPolicy(StaffAuthEndpoints.AdminPolicy, "/hangfire");
     var scheduler = app.Services.GetRequiredService<IJobScheduler>();
     scheduler.Recurring<PaymentJobs>("expire-loads", j => j.ExpireLoadsAsync(), "*/5 * * * *");
+    scheduler.Recurring<PaymentJobs>("expire-stale-payments", j => j.ExpireStalePaymentsAsync(), "*/5 * * * *");
     scheduler.Recurring<ReleaseJobs>("retry-payouts", j => j.RetryPayoutsAsync(), "*/15 * * * *");
     scheduler.Recurring<ReleaseJobs>("auto-release-overdue", j => j.AutoReleaseOverdueAsync(), "7 * * * *");
 }

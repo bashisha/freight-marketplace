@@ -9,6 +9,7 @@ public record PayoutRequest(Guid LoadId, string Reference, decimal Amount, Payou
 public record TransferResult(bool Accepted, string? ProviderRef, string? Error);
 public record RefundRequest(Guid LoadId, string TxRef, decimal Amount, string Reference, string Reason);
 public record RefundResult(bool Accepted, string? Error);
+public enum PayoutCheck { Succeeded, Pending, Failed, NotFound }
 
 /// <summary>
 /// Everything that moves the shipper's money: collect into escrow, pay the carrier, refund the shipper.
@@ -20,6 +21,8 @@ public interface IEscrowProvider
     /// <summary>Asks the provider directly; webhook bodies are never trusted on their own.</summary>
     Task<CollectionStatus> VerifyCollectionAsync(string txRef);
     Task<TransferResult> PayOutAsync(PayoutRequest r);
+    /// <summary>Asks the provider what happened to a transfer by our reference (used before re-sending a failed one).</summary>
+    Task<PayoutCheck> VerifyPayoutAsync(string reference);
     Task<RefundResult> RefundAsync(RefundRequest r);
     bool VerifyWebhookSignature(string body, Microsoft.AspNetCore.Http.IHeaderDictionary headers);
 }

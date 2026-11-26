@@ -100,6 +100,9 @@ public class VerificationService(AppDbContext db, IFileStore files, ICarrierServ
         {
             var member = await carriers.MembershipAsync(actorUserId);
             if (member is null || !member.IsOwner || member.CarrierId != doc.CarrierId) throw new NotFoundException();
+            var carrierDocument = doc.TruckId is not null || doc.Type == DocumentType.BusinessLicense;
+            if (!carrierDocument && !await db.CarrierMembers.AnyAsync(m => m.CarrierId == member.CarrierId && m.UserId == doc.OwnerUserId))
+                throw new NotFoundException(); // the person has left this carrier
         }
         await audit.RecordAsync(actorUserId, "document.read", nameof(Document), doc.Id, new { asStaff });
         return await files.GetReadUrlAsync(doc.FileKey, TimeSpan.FromMinutes(5));
