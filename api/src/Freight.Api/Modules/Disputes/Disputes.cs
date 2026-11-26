@@ -52,7 +52,7 @@ public interface IDisputeService
     Task ResolveAsync(Guid disputeId, DisputeOutcome outcome, string note, Guid staffUserId);
 }
 
-public class DisputeService(AppDbContext db, IShipperService shippers, ICarrierService carriers, IFileStore files,
+public class DisputeService(AppDbContext db, IShipperService shippers, IFileStore files,
     IReleaseService release, IRefundService refunds, IAuditLog audit, INotifier notifier, TimeProvider clock) : IDisputeService
 {
     private static readonly LoadStatus[] Disputable = [LoadStatus.AwardedPaid, LoadStatus.InTransit, LoadStatus.Delivered];

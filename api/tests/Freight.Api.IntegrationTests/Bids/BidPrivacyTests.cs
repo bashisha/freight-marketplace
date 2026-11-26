@@ -49,7 +49,7 @@ public class BidPrivacyTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var bids = await shipper.GetFromJsonAsync<List<BidView>>($"/loads/{loadId}/bids?sort=price");
         Assert.Equal([19000m, 21000m], bids!.Select(x => x.Amount));
-        var first = bids[0];
+        var first = bids![0];
         Assert.Equal("flatbed", first.Truck.Type);
         Assert.Equal(8m, first.Truck.CapacityTonnes);
         Assert.True(first.Driver.Verified);

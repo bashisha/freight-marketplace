@@ -204,7 +204,7 @@ public class PaymentJobs(AppDbContext db, IPaymentService payments, ISettingsSer
         var s = await settings.GetAsync();
         var now = clock.GetUtcNow();
         var cutoff = now.AddHours(-s.AwardGraceHours);
-        var expired = await db.Loads.Where(l => l.Status == LoadStatus.Open && l.BidDeadline < cutoff).Take(200).ToListAsync();
+        var expired = await db.Loads.Where(l => l.Status == LoadStatus.Open && l.BidDeadline < cutoff).OrderBy(l => l.BidDeadline).Take(200).ToListAsync();
         foreach (var load in expired)
         {
             load.TransitionTo(LoadStatus.Expired, now);

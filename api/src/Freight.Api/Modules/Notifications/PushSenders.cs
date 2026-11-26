@@ -26,8 +26,8 @@ public class FcmPushSender : IPushSender
 
     public FcmPushSender(IOptions<FcmOptions> options)
     {
-        var app = FirebaseApp.GetInstance("freight")
-                  ?? FirebaseApp.Create(new AppOptions { Credential = GoogleCredential.FromJson(options.Value.CredentialsJson) }, "freight");
+        var credential = CredentialFactory.FromJson<ServiceAccountCredential>(options.Value.CredentialsJson).ToGoogleCredential();
+        var app = FirebaseApp.GetInstance("freight") ?? FirebaseApp.Create(new AppOptions { Credential = credential }, "freight");
         _messaging = FirebaseMessaging.GetMessaging(app);
     }
 
@@ -37,7 +37,10 @@ public class FcmPushSender : IPushSender
         {
             await _messaging.SendAsync(new Message
             {
+                // The Capacitor push plugin hands us an FCM registration token, which is what Token takes.
+#pragma warning disable CS0618
                 Token = deviceToken,
+#pragma warning restore CS0618
                 Notification = new Notification { Title = title, Body = body },
                 Data = data,
                 Android = new AndroidConfig { Priority = Priority.High },

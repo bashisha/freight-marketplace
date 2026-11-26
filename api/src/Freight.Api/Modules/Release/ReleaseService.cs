@@ -181,7 +181,7 @@ public class ReleaseJobs(AppDbContext db, IReleaseService release, ISettingsServ
         var now = clock.GetUtcNow();
         var due = await db.Payouts.AsNoTracking()
             .Where(p => (p.Status == PayoutStatus.Failed && p.NextAttemptAt != null && p.NextAttemptAt <= now) || p.Status == PayoutStatus.BlockedNoAccount)
-            .Select(p => p.Id).Take(100).ToListAsync();
+            .OrderBy(p => p.CreatedAt).Select(p => p.Id).Take(100).ToListAsync();
         foreach (var id in due) await release.SendPayoutAsync(id);
     }
 
@@ -191,7 +191,7 @@ public class ReleaseJobs(AppDbContext db, IReleaseService release, ISettingsServ
         var hours = (await settings.GetAsync()).AutoReleaseHours;
         var cutoff = clock.GetUtcNow().AddHours(-hours);
         var ids = await db.Loads.AsNoTracking().Where(l => l.Status == LoadStatus.Delivered && l.DeliveredAt <= cutoff)
-            .Select(l => l.Id).Take(100).ToListAsync();
+            .OrderBy(l => l.DeliveredAt).Select(l => l.Id).Take(100).ToListAsync();
         foreach (var id in ids) await AutoReleaseAsync(id);
     }
 }

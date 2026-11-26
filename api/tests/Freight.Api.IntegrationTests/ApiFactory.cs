@@ -38,6 +38,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                      ["Jwt:Audience"] = "freight-test",
                      ["Jwt:SigningKey"] = "test-signing-key-that-is-long-enough-for-hs256-0123456789",
                      ["RateLimit:AuthPerMinute"] = "100000",
+                     ["Admin:Origin"] = "https://admin.freight.test",
                  })
             builder.UseSetting(key, value);
         builder.ConfigureServices(services =>
