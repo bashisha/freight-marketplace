@@ -74,6 +74,8 @@ public static class AdminOpsEndpoints
         admin.MapPost("/payouts/{id:guid}/retry", async (Guid id, ICurrentUser me, AppDbContext db, IReleaseService release, IAuditLog audit) =>
         {
             var payout = await db.Payouts.AsNoTracking().SingleOrDefaultAsync(p => p.Id == id) ?? throw new NotFoundException();
+            if (payout.Status is PayoutStatus.Sent or PayoutStatus.Sending)
+                throw new AlreadyHandledException("the payout system", payout.SentAt);
             if (payout.Status is not (PayoutStatus.Failed or PayoutStatus.BlockedNoAccount or PayoutStatus.Pending))
                 throw new DomainException("payout_not_retryable", $"This payout is {payout.Status} and can't be retried.");
             await audit.RecordAsync(me.UserId, "payout.retry", nameof(Payout), id);
@@ -96,8 +98,32 @@ public static class AdminOpsEndpoints
         }).RequireAuthorization(StaffAuthEndpoints.AdminPolicy);
 
         admin.MapGet("/payments/orphaned", async (AppDbContext db) =>
-            Results.Ok(await db.AuditEntries.AsNoTracking().Where(a => a.Action == "payment.orphaned" || a.Action == "payment.amount_mismatch")
-                .OrderByDescending(a => a.CreatedAt).Take(200).Select(a => new { a.Action, loadId = a.EntityId, a.DetailsJson, a.CreatedAt }).ToListAsync())).RequireAuthorization(StaffAuthEndpoints.AdminPolicy);
+            Results.Ok(await db.OrphanedPayments.AsNoTracking().Where(o => o.Status == OrphanedPaymentStatus.Open).OrderBy(o => o.CreatedAt)
+                .Select(o => new { o.Id, o.TxRef, o.Amount, o.Reason, o.LoadId, o.CreatedAt }).ToListAsync()))
+            .RequireAuthorization(StaffAuthEndpoints.AdminPolicy);
+
+        admin.MapPost("/orphaned-payments/{id:guid}/resolve", async (Guid id, NoteRequest req, ICurrentUser me, AppDbContext db, TimeProvider clock, IAuditLog audit) =>
+        {
+            var row = await db.OrphanedPayments.SingleOrDefaultAsync(o => o.Id == id) ?? throw new NotFoundException();
+            if (row.Status == OrphanedPaymentStatus.Resolved) throw await AlreadyHandledException.ByAsync(db, row.HandledByUserId, row.HandledAt);
+            if (string.IsNullOrWhiteSpace(req.Note))
+                throw new DomainException("note_required", "Say how the payment was returned.", StatusCodes.Status422UnprocessableEntity);
+            row.Status = OrphanedPaymentStatus.Resolved;
+            row.Note = req.Note.Trim();
+            row.HandledByUserId = me.UserId;
+            row.HandledAt = clock.GetUtcNow();
+            try
+            {
+                await db.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                var winner = await db.OrphanedPayments.AsNoTracking().SingleAsync(o => o.Id == id);
+                throw await AlreadyHandledException.ByAsync(db, winner.HandledByUserId, winner.HandledAt);
+            }
+            await audit.RecordAsync(me.UserId, "payment.orphan_resolved", nameof(OrphanedPayment), id, new { req.Note });
+            return Results.NoContent();
+        }).RequireAuthorization(StaffAuthEndpoints.AdminPolicy);
 
         admin.MapGet("/disputes", async (string? status, AppDbContext db) =>
         {

@@ -20,6 +20,7 @@ public class Refund : Entity
     public string? Note { get; set; }
     public Guid? CompletedBy { get; set; }
     public DateTimeOffset? CompletedAt { get; set; }
+    [System.ComponentModel.DataAnnotations.Timestamp] public byte[] RowVersion { get; set; } = [];
 }
 
 public class RefundConfig : IEntityTypeConfiguration<Refund>
@@ -71,6 +72,7 @@ public class RefundService(AppDbContext db, IEscrowProvider escrow, IAuditLog au
     public async Task MarkManualDoneAsync(Guid refundId, string note, Guid staffUserId)
     {
         var refund = await db.Refunds.SingleOrDefaultAsync(r => r.Id == refundId) ?? throw new NotFoundException();
+        if (refund.Status == RefundStatus.Done) throw await AlreadyHandledException.ByAsync(db, refund.CompletedBy, refund.CompletedAt);
         if (refund.Status != RefundStatus.PendingManual) throw new DomainException("refund_not_pending", "This refund isn't waiting for manual action.");
         if (string.IsNullOrWhiteSpace(note)) throw new DomainException("note_required", "Say how the refund was made.", StatusCodes.Status422UnprocessableEntity);
         var load = await db.Loads.AsNoTracking().SingleAsync(l => l.Id == refund.LoadId);
@@ -79,7 +81,15 @@ public class RefundService(AppDbContext db, IEscrowProvider escrow, IAuditLog au
         refund.CompletedBy = staffUserId;
         refund.CompletedAt = clock.GetUtcNow();
         BookLedger(load, refund);
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            var winner = await db.Refunds.AsNoTracking().SingleAsync(r => r.Id == refundId);
+            throw await AlreadyHandledException.ByAsync(db, winner.CompletedBy, winner.CompletedAt);
+        }
         await audit.RecordAsync(staffUserId, "refund.manual_done", nameof(Refund), refund.Id, new { note });
     }
 

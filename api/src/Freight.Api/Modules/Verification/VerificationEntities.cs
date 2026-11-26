@@ -17,6 +17,7 @@ public class Document : Entity
     public string? RejectReason { get; set; }
     public Guid? ReviewedBy { get; set; }
     public DateTimeOffset? ReviewedAt { get; set; }
+    [System.ComponentModel.DataAnnotations.Timestamp] public byte[] RowVersion { get; set; } = [];
 }
 
 public enum PayoutKind { Telebirr, Bank }
@@ -35,6 +36,7 @@ public class PayoutAccount : Entity
     public DateTimeOffset? ActiveFrom { get; set; }
     public Guid? ReviewedBy { get; set; }
     public DateTimeOffset? ReviewedAt { get; set; }
+    [System.ComponentModel.DataAnnotations.Timestamp] public byte[] RowVersion { get; set; } = [];
 }
 
 public class VerificationEntitiesConfig : IEntityTypeConfiguration<Document>, IEntityTypeConfiguration<PayoutAccount>

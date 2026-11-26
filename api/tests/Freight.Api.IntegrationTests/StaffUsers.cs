@@ -29,14 +29,16 @@ public static class StaffUsers
         return new StaffUser(user.Id, email, password, key);
     }
 
-    public static async Task<HttpClient> SignInAsync(ApiFactory f, string role)
+    public static async Task<HttpClient> SignInAsync(ApiFactory f, string role) => (await SignInWithUserAsync(f, role)).Client;
+
+    public static async Task<(HttpClient Client, StaffUser User)> SignInWithUserAsync(ApiFactory f, string role)
     {
         var staff = await CreateAsync(f, role, enableTotp: true);
         var res = await f.CreateClient().PostAsJsonAsync("/staff/auth/login",
             new { email = staff.Email, password = staff.Password, totpCode = Totp.Code(staff.TotpKey!, f.Clock.GetUtcNow()) });
         res.EnsureSuccessStatusCode();
         var tokens = (await res.Content.ReadFromJsonAsync<TokenResponse>())!;
-        return TestAuth.Bearer(f, tokens.AccessToken);
+        return (TestAuth.Bearer(f, tokens.AccessToken), staff);
     }
 
     private static void Check(IdentityResult r)

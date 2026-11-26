@@ -29,6 +29,7 @@ public class Dispute : Entity
     public Guid? ResolvedBy { get; set; }
     public string? ResolutionNote { get; set; }
     public DateTimeOffset? ResolvedAt { get; set; }
+    [System.ComponentModel.DataAnnotations.Timestamp] public byte[] RowVersion { get; set; } = [];
 }
 
 public class DisputeConfig : IEntityTypeConfiguration<Dispute>
@@ -99,10 +100,13 @@ public class DisputeService(AppDbContext db, IShipperService shippers, IFileStor
     public async Task ResolveAsync(Guid disputeId, DisputeOutcome outcome, string note, Guid staffUserId)
     {
         var dispute = await db.Disputes.SingleOrDefaultAsync(d => d.Id == disputeId) ?? throw new NotFoundException();
-        if (dispute.Status != DisputeStatus.Open) throw new DomainException("dispute_resolved", "This dispute is already resolved.");
+        if (dispute.Status != DisputeStatus.Open) throw await AlreadyHandledException.ByAsync(db, dispute.ResolvedBy, dispute.ResolvedAt);
         if (string.IsNullOrWhiteSpace(note))
             throw new DomainException("note_required", "Explain the decision; both parties will see it.", StatusCodes.Status422UnprocessableEntity);
         var load = await db.Loads.SingleAsync(l => l.Id == dispute.LoadId);
+        if (load.Status != LoadStatus.Disputed)
+            throw new DomainException("load_not_disputed",
+                $"This load has moved on since the dispute was opened (it is now {load.Status}). Nothing was changed; refresh and check the load.");
 
         dispute.Status = DisputeStatus.Resolved;
         dispute.Outcome = outcome;
@@ -113,12 +117,12 @@ public class DisputeService(AppDbContext db, IShipperService shippers, IFileStor
         if (outcome == DisputeOutcome.FullRefund)
         {
             load.TransitionTo(LoadStatus.Refunded, clock.GetUtcNow());
-            await db.SaveChangesAsync();
+            await SaveResolutionAsync(dispute);
             await refunds.RefundFullAsync(load, $"Dispute resolved: {note.Trim()}", staffUserId);
         }
         else
         {
-            await db.SaveChangesAsync();
+            await SaveResolutionAsync(dispute);
             await release.ReleaseAsync(load.Id, ReleaseTrigger.DisputeResolved, staffUserId);
         }
 
@@ -126,6 +130,23 @@ public class DisputeService(AppDbContext db, IShipperService shippers, IFileStor
         foreach (var party in await PartiesAsync(load))
             await notifier.NotifyAsync(party, NotificationType.DisputeResolved,
                 new Dictionary<string, string> { ["loadId"] = load.Id.ToString(), ["outcome"] = outcome.ToString() });
+    }
+
+    /// <summary>
+    /// Saving the resolution is the gate: row versions on the dispute (and the load) let exactly one of two racing
+    /// staff past it, before any money moves. The loser gets already_handled naming the winner.
+    /// </summary>
+    private async Task SaveResolutionAsync(Dispute dispute)
+    {
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            var winner = await db.Disputes.AsNoTracking().SingleAsync(d => d.Id == dispute.Id);
+            throw await AlreadyHandledException.ByAsync(db, winner.ResolvedBy, winner.ResolvedAt);
+        }
     }
 
     /// <summary>Shipper members plus every member of the awarded carrier.</summary>

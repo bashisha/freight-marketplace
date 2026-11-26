@@ -115,6 +115,24 @@ public class PaymentService(AppDbContext db, ILoadService loads, IEscrowProvider
         return session;
     }
 
+    /// <summary>One row per transaction, however often the webhook repeats, for staff to resolve.</summary>
+    private async Task RecordOrphanAsync(string txRef, Guid loadId, decimal amount, string reason)
+    {
+        if (await db.OrphanedPayments.AnyAsync(o => o.TxRef == txRef)) return;
+        db.OrphanedPayments.Add(new OrphanedPayment
+        {
+            TxRef = txRef, LoadId = loadId, Amount = amount, Reason = reason, Status = OrphanedPaymentStatus.Open, CreatedAt = clock.GetUtcNow(),
+        });
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // A parallel webhook recorded it first (unique TxRef).
+        }
+    }
+
     public async Task HandleCollectionAsync(string txRef)
     {
         var attempt = await db.PaymentAttempts.SingleOrDefaultAsync(a => a.TxRef == txRef);
@@ -128,11 +146,13 @@ public class PaymentService(AppDbContext db, ILoadService loads, IEscrowProvider
             // Paid, but this checkout isn't the one that funded the load (expired, replaced, or a second payment):
             // the shipper has been charged for nothing, so staff must refund by hand.
             await audit.RecordAsync(null, "payment.orphaned", nameof(Load), load.Id, new { txRef, status.Amount });
+            await RecordOrphanAsync(txRef, load.Id, status.Amount, "orphaned");
             return;
         }
         if (status.Amount != attempt.Amount)
         {
             await audit.RecordAsync(null, "payment.amount_mismatch", nameof(Load), load.Id, new { txRef, expected = attempt.Amount, paid = status.Amount });
+            await RecordOrphanAsync(txRef, load.Id, status.Amount, "amount_mismatch");
             return;
         }
 

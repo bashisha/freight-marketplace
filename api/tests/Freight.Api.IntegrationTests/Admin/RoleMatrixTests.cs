@@ -16,6 +16,7 @@ public class RoleMatrixTests(ApiFactory factory) : IClassFixture<ApiFactory>
         { "POST", $"/admin/payouts/{Id}/retry" },
         { "POST", $"/admin/refunds/{Id}/mark-done" },
         { "GET", "/admin/payments/orphaned" },
+        { "POST", $"/admin/orphaned-payments/{Id}/resolve" },
         { "GET", "/admin/audit" },
         { "GET", "/admin/settings" },
         { "PUT", "/admin/settings" },
