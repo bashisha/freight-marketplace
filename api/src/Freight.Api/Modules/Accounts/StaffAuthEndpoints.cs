@@ -136,23 +136,48 @@ public static class SeedAdminCommand
         if (emailIdx < 0 || emailIdx + 1 >= args.Length)
         {
             Console.Error.WriteLine("usage: seed-admin --email <email>");
+            Environment.ExitCode = 2;
             return true;
         }
         var email = args[emailIdx + 1];
         using var scope = app.Services.CreateScope();
         await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
-        var password = Convert.ToBase64String(RandomNumberGenerator.GetBytes(18));
+        var password = GeneratePassword();
         var user = new AppUser { UserName = email, Email = email, EmailConfirmed = true };
         var created = await users.CreateAsync(user, password);
         if (!created.Succeeded)
         {
             Console.Error.WriteLine(string.Join("; ", created.Errors.Select(e => e.Description)));
+            Environment.ExitCode = 1;
             return true;
         }
         await users.AddToRoleAsync(user, Roles.Admin);
         Console.WriteLine($"Admin {email} created. One-time password: {password}");
         Console.WriteLine("Sign in to the admin panel and set up two-step sign-in, then change this password.");
         return true;
+    }
+
+    /// <summary>
+    /// A random one-time password that always satisfies the Identity password rules (upper, lower, digit, symbol, 12+).
+    /// Plain Base64 sometimes has no symbol and was rejected at random.
+    /// </summary>
+    public static string GeneratePassword()
+    {
+        const string upper = "ABCDEFGHJKLMNPQRSTUVWXYZ", lower = "abcdefghijkmnpqrstuvwxyz", digits = "23456789", symbols = "!@#$%*-_=+?";
+        const string all = upper + lower + digits + symbols;
+        var chars = new List<char>
+        {
+            upper[RandomNumberGenerator.GetInt32(upper.Length)], lower[RandomNumberGenerator.GetInt32(lower.Length)],
+            digits[RandomNumberGenerator.GetInt32(digits.Length)], symbols[RandomNumberGenerator.GetInt32(symbols.Length)],
+        };
+        while (chars.Count < 20) chars.Add(all[RandomNumberGenerator.GetInt32(all.Length)]);
+        // Shuffle so the required characters aren't always first.
+        for (var i = chars.Count - 1; i > 0; i--)
+        {
+            var j = RandomNumberGenerator.GetInt32(i + 1);
+            (chars[i], chars[j]) = (chars[j], chars[i]);
+        }
+        return new string(chars.ToArray());
     }
 }

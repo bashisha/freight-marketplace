@@ -6,7 +6,8 @@ namespace Freight.Api.Modules.Loads;
 
 public static class LoadEndpoints
 {
-    public static object View(Load l) => new
+    /// <param name="bidCount">Live bids on the load; only filled for the load's own shipper.</param>
+    public static object View(Load l, int? bidCount = null) => new
     {
         l.Id,
         status = l.Status.ToString(),
@@ -16,7 +17,7 @@ public static class LoadEndpoints
         cargoTypeCode = l.CargoType?.Code, l.CargoOther, l.WeightTonnes,
         requiredTruckTypeCode = l.RequiredTruckType?.Code,
         l.PickupWindowStart, l.PickupWindowEnd, l.TargetPrice, l.BidDeadline, l.Notes,
-        photoCount = l.PhotoKeys.Count, l.AwardedBidId, l.CreatedAt,
+        photoCount = l.PhotoKeys.Count, l.AwardedBidId, l.CreatedAt, bidCount,
     };
 
     public static IEndpointRouteBuilder MapLoads(this IEndpointRouteBuilder app)
@@ -34,7 +35,11 @@ public static class LoadEndpoints
             var orgIds = db.ShipperMembers.Where(m => m.UserId == me.UserId).Select(m => m.ShipperOrgId);
             var list = await db.Loads.AsNoTracking().Include(l => l.CargoType).Include(l => l.RequiredTruckType)
                 .Where(l => orgIds.Contains(l.ShipperOrgId)).OrderByDescending(l => l.CreatedAt).ToListAsync();
-            return Results.Ok(list.Select(View));
+            // The shipper's own loads also carry how many live bids each has (only the count, never other carriers' prices).
+            var ids = list.Select(l => l.Id).ToList();
+            var counts = await db.Bids.AsNoTracking().Where(b => ids.Contains(b.LoadId) && b.Status == Bids.BidStatus.Active)
+                .GroupBy(b => b.LoadId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count);
+            return Results.Ok(list.Select(l => View(l, counts.GetValueOrDefault(l.Id))));
         });
 
         g.MapGet("/nearby", async ([Microsoft.AspNetCore.Http.AsParameters] NearbyQuery q, ICurrentUser me, ILoadSearch search) =>

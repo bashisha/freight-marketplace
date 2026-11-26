@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Freight</string>
+    <string name="title_activity_main">Freight</string>
+    <string name="package_name">et.freight.app</string>
+    <string name="custom_url_scheme">et.freight.app</string>
+</resources>

@@ -1,0 +1,67 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/s/loads" /></ion-buttons>
+    <ion-title>{{ 'loadDetail.title' | translate }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (error()) { <ion-note color="danger" role="alert">{{ error() }}</ion-note> }
+  @if (load(); as l) {
+    <app-status-chip [status]="l.status" />
+    <app-map-picker [readonly]="true" [value]="{ lat: l.pickupLat, lng: l.pickupLng }" [pins]="[{ lat: l.dropoffLat, lng: l.dropoffLng }]" />
+    <ion-list>
+      <ion-item><ion-label><p>{{ 'loadDetail.from' | translate }}</p><h3>{{ l.pickupLandmark }}</h3></ion-label></ion-item>
+      <ion-item><ion-label><p>{{ 'loadDetail.to' | translate }}</p><h3>{{ l.dropoffLandmark }}</h3></ion-label>
+        <ion-note slot="end">{{ l.distanceKm | number: '1.0-0' }} km</ion-note></ion-item>
+      <ion-item><ion-label><p>{{ 'loadDetail.cargo' | translate }}</p>
+        <h3>{{ l.cargoOther || ('cargo.' + l.cargoTypeCode | translate) }} · {{ l.weightTonnes }} t · {{ 'truck.' + l.requiredTruckTypeCode | translate }}</h3></ion-label></ion-item>
+      <ion-item><ion-label><p>{{ 'loadDetail.pickup' | translate }}</p>
+        <h3>{{ l.pickupWindowStart | date: 'EEE d MMM, HH:mm' }} – {{ l.pickupWindowEnd | date: 'HH:mm' }}</h3></ion-label></ion-item>
+      <ion-item><ion-label><p>{{ 'loadDetail.deadline' | translate }}</p><h3>{{ l.bidDeadline | date: 'EEE d MMM, HH:mm' }}</h3></ion-label></ion-item>
+      <ion-item><ion-label><p>{{ 'loadDetail.targetPrice' | translate }}</p>
+        <h3>{{ l.targetPrice !== null ? ('ETB ' + (l.targetPrice | number: '1.0-0')) : ('loadDetail.openToOffers' | translate) }}</h3></ion-label></ion-item>
+      @if (l.notes) { <ion-item><ion-label class="ion-text-wrap"><p>{{ 'loadDetail.notes' | translate }}</p>{{ l.notes }}</ion-label></ion-item> }
+    </ion-list>
+
+    @switch (l.status) {
+      @case ('Open') {
+        <ion-button expand="block" [routerLink]="['/s/load', l.id, 'bids']">{{ 'loadDetail.seeBids' | translate }}</ion-button>
+      }
+      @case ('AwardedPaymentPending') {
+        <p>{{ 'loadDetail.waitingPayment' | translate }}</p>
+        <ion-button expand="block" [disabled]="busy()" (click)="payNow()">{{ 'bids.payNow' | translate }}</ion-button>
+        <ion-button expand="block" fill="outline" [disabled]="busy()" (click)="checkPayment()">{{ 'loadDetail.checkPayment' | translate }}</ion-button>
+      }
+      @case ('Delivered') {
+        @if (releaseAt(); as at) { <p>{{ 'loadDetail.releasesAt' | translate: { time: (at | date: 'EEE d MMM, HH:mm') } }}</p> }
+        <ion-button expand="block" [disabled]="busy()" (click)="confirmDelivery()">{{ 'loadDetail.confirm' | translate }}</ion-button>
+      }
+    }
+
+    @if (deliveryProof(); as proof) {
+      <h4>{{ 'loadDetail.proof' | translate }}</h4>
+      <p><small>{{ proof.capturedAt | date: 'EEE d MMM, HH:mm' }}</small></p>
+      <div class="proof">@for (url of proof.photoUrls; track url) { <img [src]="url" alt="" /> }</div>
+    }
+
+    @if (contacts(); as c) {
+      <h4>{{ 'loadDetail.contacts' | translate }}</h4>
+      <ion-list>
+        <ion-item [href]="'tel:' + c.carrier.driver.phone"><ion-label><p>{{ 'loadDetail.driver' | translate }}</p>
+          <h3>{{ c.carrier.driver.name || c.carrier.name }}</h3></ion-label><ion-note slot="end">{{ c.carrier.driver.phone }}</ion-note></ion-item>
+        <ion-item [href]="'tel:' + c.carrier.owner.phone"><ion-label><p>{{ 'loadDetail.carrier' | translate }}</p>
+          <h3>{{ c.carrier.name }}</h3></ion-label><ion-note slot="end">{{ c.carrier.owner.phone }}</ion-note></ion-item>
+      </ion-list>
+    }
+
+    @if (['AwardedPaid', 'InTransit', 'Delivered'].includes(l.status)) {
+      <ion-button expand="block" fill="clear" color="danger" [routerLink]="['/s/load', l.id, 'dispute']">{{ 'loadDetail.problem' | translate }}</ion-button>
+    }
+
+    @if (isDraft()) { <ion-button expand="block" [disabled]="busy()" (click)="publish()">{{ 'postLoad.publish' | translate }}</ion-button> }
+    @if (canCancel()) {
+      <ion-button expand="block" fill="clear" color="danger" [disabled]="busy()" (click)="cancel()">{{ 'loadDetail.cancel' | translate }}</ion-button>
+    }
+  }
+</ion-content>

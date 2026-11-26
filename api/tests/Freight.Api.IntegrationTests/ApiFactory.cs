@@ -27,7 +27,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Testing");
+        builder.UseEnvironment(EnvironmentName);
         // UseSetting applies before Program reads configuration, unlike ConfigureAppConfiguration under minimal hosting.
         foreach (var (key, value) in new Dictionary<string, string>
                  {
@@ -39,12 +39,22 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                      ["Jwt:SigningKey"] = "test-signing-key-that-is-long-enough-for-hs256-0123456789",
                      ["RateLimit:AuthPerMinute"] = "100000",
                      ["Admin:Origin"] = "https://admin.freight.test",
+                     ["Cors:Origins"] = "http://localhost:8100",
+                     ["Chapa:Banks:0:Code"] = "656",
+                     ["Chapa:Banks:0:Name"] = "Commercial Bank of Ethiopia",
+                     ["Chapa:Banks:1:Code"] = "946",
+                     ["Chapa:Banks:1:Name"] = "Awash Bank",
                  })
             builder.UseSetting(key, value);
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
+            if (!UseFakes)
+            {
+                ConfigureTestServices(services);
+                return;
+            }
             services.RemoveAll<ISmsSender>();
             services.AddSingleton<ISmsSender>(Sms);
             services.RemoveAll<Freight.Api.Shared.Files.IFileStore>();
@@ -58,6 +68,10 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             ConfigureTestServices(services);
         });
     }
+
+    protected virtual string EnvironmentName => "Testing";
+    /// <summary>When false, the app's own registrations (e.g. Development dev fakes) are kept for external services.</summary>
+    protected virtual bool UseFakes => true;
 
     /// <summary>Hook for later tasks to swap external services for fakes.</summary>
     protected virtual void ConfigureTestServices(IServiceCollection services) { }
