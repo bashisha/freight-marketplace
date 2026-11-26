@@ -1,4 +1,4 @@
-# Freight Marketplace (Tigray) — API
+# Freight Marketplace (Tigray) — API and staff site
 
 The .NET 9 Web API for the Phase 1 pilot: phone sign-in, carriers and verification, loads, nearby search,
 private bidding, Chapa escrow payments, delivery proof, release and payout, disputes, notifications and the
@@ -21,12 +21,24 @@ The API listens on the URL printed at start-up (launch profile, e.g. http://loca
 `freight_dev` LocalDB database and applies migrations. With no SMS or push provider configured, SMS codes and
 notifications are written to the console log instead of being sent.
 
-Create the first admin (prints a one-time password; then set up two-step sign-in with an authenticator app
-via `POST /staff/auth/totp/setup` and `/confirm`):
+Create the first admin (prints a one-time password). Then sign in to the staff site (`admin/`, see below): the
+first sign-in asks you to set up two-step sign-in with an authenticator app; change the password under Account.
+Everyone else is added from the staff site's **Staff** page, which shows a one-time setup link to hand over.
 
 ```powershell
 dotnet run --project src/Freight.Api -- seed-admin --email you@example.com
 ```
+
+### Staff site (admin web app)
+
+`admin/` is the staff website (Angular + Angular Material), for **Admin** (everything) and **Support**
+(verification, disputes, look-ups). With the API running in Development:
+
+```powershell
+cd admin; npm install; npm start
+```
+
+Open http://localhost:4300. See `admin/README.md` for tests and deployment.
 
 ### Development fakes
 
@@ -60,7 +72,7 @@ environment variables (`Section__Key`). Never commit them.
 | `Push:Fcm:CredentialsJson` | Firebase service-account JSON for push notifications |
 | `Files:Provider` | `Local` (disk, dev/on-prem) or `Blob` |
 | `Files:BlobConnectionString`, `Files:BlobContainer` | Azure Blob Storage (account-key connection string, needed to sign read links) |
-| `Admin:Origin` | Admin web app origin(s), comma-separated, for CORS |
+| `Admin:Origin` | Staff site address(es), comma-separated: allowed for CORS, and the first one is used in staff setup links (`<origin>/setup#…`) |
 | `Cors:Origins` | Other allowed origins, comma-separated. Production ships `https://localhost`, which is the Android app's WebView origin; add others only if you need them |
 | `Jobs:Enabled` | Run the Hangfire job server (payment timeouts, auto-release, payout retries, load expiry). Dashboard: `/hangfire` (Admin only) |
 | `Database:MigrateOnStartup` | Apply migrations at start-up (fine for a single instance; use a migration bundle when scaling out) |
@@ -78,10 +90,15 @@ az acr build --registry <registry> --image freight-api:latest ./api
 ```
 
 Run it on Azure Container Apps (or App Service for containers) with port 8080, a liveness/readiness probe on
-`GET /health`, Azure SQL, Blob Storage and Key Vault. To run in an Ethiopian data centre instead, use the same
+`GET /health`, Azure SQL, Blob Storage and Key Vault. Serve the staff site (`admin/dist/admin/browser`) from Azure Static Web
+Apps on its own address, set `Admin:Origin` to it, and add a CORS rule on the Blob Storage account allowing `GET`
+from that address so document and evidence photos preview inline (without it, staff open them in a new tab). To run in an Ethiopian data centre instead, use the same
 image with self-hosted SQL Server and `Files:Provider=Local` on a persistent volume.
 
 ## Before going live
+
+- Staff site: set the production API address, map tile provider and storage host in
+  `admin/src/environments/environment.prod.ts` and `admin/public/staticwebapp.config.json` (see `admin/README.md`).
 
 - Legal: confirm with Ethiopian counsel whether personal data must stay in Ethiopia (2024 data protection law).
   The escrow licence is settled: the owner confirms the platform holds it.

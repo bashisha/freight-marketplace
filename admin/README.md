@@ -35,4 +35,5 @@ live, set in `src/environments/environment.prod.ts` and in that file's Content-S
 - the map tile provider (`mapTileUrl` and `img-src`) — the default OpenStreetMap tiles are not for production use;
 - the file storage host used for document and evidence links (`img-src`, `frame-src`).
 
-Set the API's `Admin:Origin` to this site's address.
+Set the API's `Admin:Origin` to this site's address. Add a CORS rule on the Blob Storage account allowing `GET` from this site's address so
+document and evidence photos preview inline; without it the site falls back to an "Open the file" link.
