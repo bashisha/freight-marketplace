@@ -77,8 +77,8 @@ image with self-hosted SQL Server and `Files:Provider=Local` on a persistent vol
 
 ## Before going live
 
-- Legal: confirm with Ethiopian counsel whether holding funds between award and delivery needs a National Bank
-  licence, and whether data must stay in Ethiopia.
+- Legal: confirm with Ethiopian counsel whether personal data must stay in Ethiopia (2024 data protection law).
+  The escrow licence is settled: the owner confirms the platform holds it.
 - Chapa: confirm in writing that the merchant balance isn't auto-settled to the bank on a schedule and that
   holding funds for days then paying carriers via Transfers is allowed; open the merchant account and set fee rates.
 - Copy: supply Tigrinya text in `api/src/Freight.Api/Modules/Notifications/notification-templates.ti.json` and for

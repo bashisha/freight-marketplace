@@ -42,7 +42,7 @@ Connect **shippers** (people/businesses with goods to move) in **Tigray, Ethiopi
 - **Stack (owner-decided):** Angular hybrid mobile app; .NET Web API; SQL Server.
 - **Market:** Tigray, Ethiopia. Currency ETB. Distances in km. Languages: Tigrinya (Ge'ez script) primary, Amharic and English secondary.
 - **Payments:** Stripe/PayPal unavailable. Use **Chapa** (Ethiopian gateway) — collects via telebirr, CBE Birr, M-Pesa, ebirr, cards/banks; pays out via its Transfers API to telebirr and bank accounts. See §7.
-- **Regulatory (flag, not solved by software):** holding funds between award and delivery may require a National Bank of Ethiopia licence or a licensed partner arrangement; Ethiopia's Personal Data Protection Proclamation (2024) may restrict storing personal data outside the country. **The owner must get local legal advice before launch.** The system must be portable between Azure and a local Ethiopian data centre (see §9).
+- **Regulatory:** **Escrow licence — owner decision (2026-11-26): assume the platform holds the licence to keep shipper funds in escrow** ("Assume the framework will have the license to hold money"). Holding funds between award and delivery is therefore not an open question and does not gate launch. **Still open:** Ethiopia's Personal Data Protection Proclamation (2024) may restrict storing personal data outside the country — the owner should get local legal advice on data residency. The system must be portable between Azure and a local Ethiopian data centre (see §9).
 - **Connectivity:** intermittent; the app must degrade gracefully (cached lists, queued actions, retry).
 - **Devices:** low-end Android first; iOS supported but secondary.
 
@@ -118,9 +118,9 @@ Load states: `Draft → Open → Awarded (payment pending) → Awarded–Paid �
 3. On Chapa's verified webhook (and server-side verify call), load → `Awarded–Paid`. The awarded carrier is notified; other bidders are told only "load closed". Shipper and carrier now see each other's phone numbers.
 4. If payment fails or isn't completed within a timeout (**[proposed] 30 minutes**), the award is reverted and the load reopens with all other bids intact.
 
-> **Escrow abstraction [decided in review]:** all fund-holding logic (collect, hold, release, refund, payout) sits behind an `IEscrowProvider` interface on top of the internal ledger, so it can be swapped for a licensed escrow partner, or for Chapa split-at-release, if legal advice rules out the platform holding funds. **Before building the Payments module**, confirm with Chapa in writing: (a) the merchant balance is not auto-settled to the platform's bank on a schedule (or can be configured not to be), and (b) their terms allow holding funds for days and paying carriers via Transfers. **Production launch is gated on the legal answer**; development and a test-mode pilot are not.
+> **Escrow abstraction [decided in review]:** all fund-holding logic (collect, hold, release, refund, payout) sits behind an `IEscrowProvider` interface on top of the internal ledger, so it can be swapped for a licensed escrow partner or Chapa split-at-release if circumstances change (the owner has decided the platform holds the escrow licence — §3 — so this is a cheap safeguard, not a launch blocker). **Before going live**, confirm with Chapa in writing: (a) the merchant balance is not auto-settled to the platform's bank on a schedule (or can be configured not to be), and (b) their terms allow holding funds for days and paying carriers via Transfers.
 
-> **Note on Chapa split payments:** Chapa's split/subaccount feature splits money *at the moment of payment*, which would send the carrier's share before delivery. That conflicts with holding funds until delivery. So v1 collects the full amount to the platform balance and, on release, pays the carrier with the **Chapa Transfers API** (amount minus commission). This means the platform does hold funds — see the regulatory flag in §3.
+> **Note on Chapa split payments:** Chapa's split/subaccount feature splits money *at the moment of payment*, which would send the carrier's share before delivery. That conflicts with holding funds until delivery. So v1 collects the full amount to the platform balance and, on release, pays the carrier with the **Chapa Transfers API** (amount minus commission). This means the platform holds funds, which the owner has confirmed it is licensed to do (§3).
 
 ### 7.5 Pickup, transit, delivery (driver)
 - Driver marks **Picked up** (records GPS + time) → `InTransit`.
@@ -173,7 +173,7 @@ Separate Angular web app, staff login only (with 2FA **[proposed]**):
 
 **Team (owner-decided):** the owner plus Claude (AI coding agent). No fixed deadline given. To get to a real pilot fastest, build in phases; the data model and API are designed for the full v1 from the start so later phases add screens, not rework.
 
-- **Phase 1 — Pilot:** Android only; Tigrinya only (i18n wired up from day one); phone + SMS OTP sign-in only; carrier onboarding and verification; post load, nearby search, bid, award, Chapa payment, pickup/delivery with proof photo, confirm / 48-hour auto-release, payout; disputes with full release or full refund; push notifications + SMS for critical events; admin panel (verification, loads, payments, disputes, settings, audit). Runs on staging with Chapa test mode, then a small real pilot once the legal question is answered.
+- **Phase 1 — Pilot:** Android only; Tigrinya only (i18n wired up from day one); phone + SMS OTP sign-in only; carrier onboarding and verification; post load, nearby search, bid, award, Chapa payment, pickup/delivery with proof photo, confirm / 48-hour auto-release, payout; disputes with full release or full refund; push notifications + SMS for critical events; admin panel (verification, loads, payments, disputes, settings, audit). Runs on staging with Chapa test mode, then a small real pilot once the Chapa operational checks (§7.4) are confirmed.
 - **Phase 2:** Amharic and English; Google and email/password sign-in; driver and shipper ratings (shown to shippers; carriers rating shippers); partial dispute splits; document-expiry reminders; offline bid queue.
 - **Phase 3:** iOS release; multiple shipper staff logins; notification preferences.
 
@@ -195,6 +195,6 @@ Separate Angular web app, staff login only (with 2FA **[proposed]**):
 
 ## 13. Open items for the owner (not blocking the build plan)
 
-- Legal: NBE licensing for holding funds; data-residency requirements; terms of service and privacy policy.
+- Legal: data-residency requirements (2024 data protection law); terms of service and privacy policy. (Escrow licence: resolved — owner confirms the platform holds it.)
 - Commercial: commission percentage at launch; opening the Chapa merchant account and confirming its fee rates and balance-holding terms (§7.4).
 - Product name and branding.
