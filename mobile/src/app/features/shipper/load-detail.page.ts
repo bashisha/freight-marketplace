@@ -1,5 +1,6 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, computed, inject, Input, signal } from '@angular/core';
+import { Component, computed, effect, inject, Input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
   AlertController, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonItem, IonLabel, IonList, IonNote, IonTitle,
   IonToolbar, ViewWillEnter,
@@ -8,25 +9,31 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 
 import { ApiError } from '../../core/api/api-error';
-import { LoadView } from '../../core/api/api.types';
+import { Contacts, DeliveryCheckpoint, LoadStatus, LoadView } from '../../core/api/api.types';
+import { PaymentReturnService } from '../../core/payments/payment-return.service';
 import { ApiService } from '../../core/api/api.service';
 import { MapPickerComponent } from '../../shared/map-picker/map-picker.component';
 import { StatusChipComponent } from '../../shared/status-chip/status-chip.component';
 
-/** The shipper's view of one load. Bids, payment and delivery are added in the next task. */
+/** The API's default auto-release window (Settings.AutoReleaseHours). */
+export const AUTO_RELEASE_HOURS = 48;
+
+/** The shipper's view of one load: details, bids link, payment state, contacts, delivery proof and confirmation. */
 @Component({
   selector: 'app-load-detail',
   standalone: true,
   imports: [
     IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonList, IonItem, IonLabel, IonNote, IonButton,
-    DatePipe, DecimalPipe, TranslatePipe, MapPickerComponent, StatusChipComponent,
+    DatePipe, DecimalPipe, TranslatePipe, MapPickerComponent, StatusChipComponent, RouterLink,
   ],
   templateUrl: './load-detail.page.html',
+  styles: [`.proof { display: flex; gap: 8px; flex-wrap: wrap; } .proof img { width: 96px; height: 96px; object-fit: cover; border-radius: 6px; }`],
 })
 export class LoadDetailPage implements ViewWillEnter {
   private readonly api = inject(ApiService);
   private readonly alerts = inject(AlertController);
   private readonly translate = inject(TranslateService);
+  private readonly payments = inject(PaymentReturnService);
 
   /** Route parameter (component input binding). */
   @Input() id = '';
@@ -35,6 +42,22 @@ export class LoadDetailPage implements ViewWillEnter {
   readonly busy = signal(false);
   readonly canCancel = computed(() => ['Draft', 'Open'].includes(this.load()?.status ?? ''));
   readonly isDraft = computed(() => this.load()?.status === 'Draft');
+  readonly contacts = signal<Contacts | null>(null);
+  readonly checkpoints = signal<DeliveryCheckpoint[]>([]);
+  readonly deliveryProof = computed(() => this.checkpoints().find((c) => c.kind === 'Delivery') ?? null);
+  /** When payment releases automatically if the shipper does nothing (the API's default 48 h after delivery is received). */
+  readonly releaseAt = computed(() => {
+    const proof = this.deliveryProof();
+    return proof && this.load()?.status === 'Delivered' ? new Date(new Date(proof.receivedAt).getTime() + AUTO_RELEASE_HOURS * 3_600_000) : null;
+  });
+
+  constructor() {
+    // A payment verified elsewhere (deep link, resume) for this load: show the new state.
+    effect(() => {
+      const result = this.payments.lastResult();
+      if (result && result.loadId === this.id && result.status !== this.load()?.status) void this.refresh();
+    });
+  }
 
   ionViewWillEnter(): void {
     void this.refresh();
@@ -43,7 +66,9 @@ export class LoadDetailPage implements ViewWillEnter {
   async refresh(): Promise<void> {
     this.error.set(null);
     try {
-      this.load.set(await firstValueFrom(this.api.load(this.id)));
+      const load = await firstValueFrom(this.api.load(this.id));
+      this.load.set(load);
+      await this.loadExtras(load.status);
     } catch (e) {
       this.error.set(e instanceof ApiError ? e.message : String(e));
     }
@@ -55,8 +80,39 @@ export class LoadDetailPage implements ViewWillEnter {
     await this.run(() => this.api.cancelLoad(this.id));
   }
 
+  async checkPayment(): Promise<void> {
+    this.busy.set(true);
+    try {
+      await this.payments.handleReturn();
+      await this.refresh();
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  async payNow(): Promise<void> {
+    await this.payments.reopenCheckout(this.id);
+  }
+
+  async confirmDelivery(confirmed = false): Promise<void> {
+    if (!confirmed && !(await this.confirm('loadDetail.confirmQuestion'))) return;
+    await this.run(() => this.api.confirmDelivery(this.id));
+  }
+
   async publish(): Promise<void> {
     await this.run(() => this.api.updateLoad(this.id, { publish: true }));
+  }
+
+  private async loadExtras(status: LoadStatus): Promise<void> {
+    const paid = ['AwardedPaid', 'InTransit', 'Delivered', 'Disputed', 'Completed'].includes(status);
+    const [contacts, checkpoints] = await Promise.all([
+      paid ? firstValueFrom(this.api.contacts(this.id)).catch(() => null) : Promise.resolve(null),
+      ['InTransit', 'Delivered', 'Disputed', 'Completed'].includes(status)
+        ? firstValueFrom(this.api.delivery(this.id)).catch(() => [])
+        : Promise.resolve([]),
+    ]);
+    this.contacts.set(contacts);
+    this.checkpoints.set(checkpoints);
   }
 
   private async run(call: () => import('rxjs').Observable<unknown>): Promise<void> {

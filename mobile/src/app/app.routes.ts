@@ -28,6 +28,8 @@ export const routes: Routes = [
       { path: 'loads', loadComponent: () => import('./features/shipper/my-loads.page').then((m) => m.MyLoadsPage) },
       { path: 'post', loadComponent: () => import('./features/shipper/post-load.page').then((m) => m.PostLoadPage) },
       { path: 'load/:id', loadComponent: () => import('./features/shipper/load-detail.page').then((m) => m.LoadDetailPage) },
+      { path: 'load/:id/bids', loadComponent: () => import('./features/shipper/bids.page').then((m) => m.BidsPage) },
+      { path: 'load/:id/dispute', loadComponent: () => import('./shared/dispute/dispute.page').then((m) => m.DisputePage) },
       { path: 'profile', loadComponent: profile },
       { path: '', redirectTo: 'loads', pathMatch: 'full' },
     ],

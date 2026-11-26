@@ -1,9 +1,10 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, DestroyRef, effect, inject, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { IonApp, IonRouterOutlet } from '@ionic/angular';
 
 import { SessionService } from './core/auth/session.service';
+import { PaymentReturnService } from './core/payments/payment-return.service';
 
 @Component({
   selector: 'app-root',
@@ -13,8 +14,14 @@ import { SessionService } from './core/auth/session.service';
 export class AppComponent {
   constructor() {
     const router = inject(Router);
+    const session = inject(SessionService);
+    const payments = inject(PaymentReturnService);
+    // Once signed in, re-check any Chapa payment left pending (app killed during checkout) and listen for returns.
+    effect(() => {
+      if (session.isSignedIn()) untracked(() => void payments.init());
+    });
     // Whenever the session ends (signed out, or the refresh token was rejected), go back to sign-in.
-    inject(SessionService)
+    session
       .signedOut.pipe(takeUntilDestroyed(inject(DestroyRef)))
       .subscribe(() => void router.navigate(['/auth/phone'], { replaceUrl: true }));
   }

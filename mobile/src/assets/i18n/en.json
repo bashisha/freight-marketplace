@@ -25,7 +25,13 @@
     "location_outside_ethiopia": "Pickup and drop-off must be in Ethiopia.",
     "deadline_invalid": "The bidding deadline must be in the future and before pickup.",
     "load_not_editable": "This load can no longer be changed.",
-    "load_not_cancellable": "Only loads that haven't been awarded can be cancelled here."
+    "load_not_cancellable": "Only loads that haven't been awarded can be cancelled here.",
+    "not_eligible": "This carrier can't be awarded right now.",
+    "award_window_closed": "The time to award this load has passed. Post it again.",
+    "bid_not_active": "That bid is no longer available.",
+    "payment_unavailable": "Payment couldn't be started. Please try again.",
+    "not_disputable": "Problems can only be reported after payment and before the money is released.",
+    "description_required": "Choose what happened and describe the problem."
   },
   "auth": {
     "title": "Sign in",
@@ -154,6 +160,47 @@
     "openToOffers": "Open to offers",
     "notes": "Notes",
     "cancel": "Cancel this load",
-    "cancelConfirm": "Cancel this load? Drivers who bid will be told it's closed."
+    "cancelConfirm": "Cancel this load? Drivers who bid will be told it's closed.",
+    "seeBids": "See bids",
+    "waitingPayment": "Waiting for your payment. If you don't pay within 30 minutes the load opens for bids again.",
+    "checkPayment": "I've paid – check again",
+    "releasesAt": "If you don't confirm or report a problem, payment is released automatically on {{time}}.",
+    "confirm": "Confirm delivery",
+    "confirmQuestion": "Confirm the load arrived? The driver will be paid.",
+    "proof": "Proof of delivery",
+    "contacts": "Contacts",
+    "driver": "Driver",
+    "carrier": "Carrier",
+    "problem": "Report a problem"
+  },
+  "bids": {
+    "title": "Bids",
+    "byPrice": "Lowest price",
+    "byExperience": "Most experience",
+    "none": "No bids yet. Drivers nearby have been told about your load.",
+    "driver": "Driver",
+    "verified": "Verified",
+    "completed": "{{count}} loads completed",
+    "carrierCompleted": "carrier: {{count}}",
+    "award": "Choose this bid",
+    "awardConfirmTitle": "Choose this bid?",
+    "awardConfirm": "Award ETB {{amount}} to {{carrier}}? You'll pay now through Chapa. The money is held until you confirm delivery.",
+    "payNow": "Pay now"
+  },
+  "dispute": {
+    "title": "Report a problem",
+    "intro": "Tell us what went wrong. The payment is held until our team resolves it.",
+    "reason": "What happened?",
+    "description": "Describe the problem",
+    "photos": "Photos ({{count}}/{{max}})",
+    "submit": "Send report",
+    "required": "Choose what happened and describe the problem.",
+    "reasons": {
+      "damaged": "Cargo damaged",
+      "not_delivered": "Not delivered",
+      "late": "Very late",
+      "not_picked_up": "Not picked up",
+      "other": "Something else"
+    }
   }
 }
