@@ -1,6 +1,6 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   IonContent, IonHeader, IonItem, IonLabel, IonList, IonNote, IonRefresher, IonRefresherContent, IonSegment, IonSegmentButton,
   IonTitle, IonToolbar, ViewWillEnter,
@@ -54,12 +54,15 @@ export type BidSegment = 'active' | 'won' | 'closed';
 })
 export class MyBidsPage implements ViewWillEnter {
   private readonly api = inject(ApiService);
+  private readonly route = inject(ActivatedRoute, { optional: true });
   readonly segment = signal<BidSegment>('active');
   readonly bids = signal<CarrierBidItem[]>([]);
   readonly loaded = signal(false);
   readonly error = signal<string | null>(null);
 
   ionViewWillEnter(): void {
+    const wanted = this.route?.snapshot.queryParamMap.get('segment');
+    if (wanted === 'active' || wanted === 'won' || wanted === 'closed') this.segment.set(wanted);
     void this.load();
   }
 

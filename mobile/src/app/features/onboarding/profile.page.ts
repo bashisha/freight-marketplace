@@ -10,6 +10,7 @@ import { ApiError } from '../../core/api/api-error';
 import { ApiService } from '../../core/api/api.service';
 import { SessionService } from '../../core/auth/session.service';
 import { RoleService } from '../../core/context/role.service';
+import { PushService } from '../../core/device/push.service';
 import { clearUserData } from '../../core/storage/local-data';
 
 @Component({
@@ -42,6 +43,7 @@ export class ProfilePage implements OnInit {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
+  private readonly push = inject(PushService);
 
   readonly displayName = signal(this.session.user()?.displayName ?? '');
   readonly message = signal<string | null>(null);
@@ -77,6 +79,7 @@ export class ProfilePage implements OnInit {
 
   /** Signs out on the server when possible, and always locally (works offline). */
   async signOut(): Promise<void> {
+    await this.push.unregister();
     const refresh = this.session.currentRefreshToken();
     if (refresh) await firstValueFrom(this.api.logout(refresh), { defaultValue: undefined }).catch(() => undefined);
     await clearUserData();
