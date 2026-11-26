@@ -28,6 +28,8 @@ export class SessionService {
   private readonly base = environment.apiBaseUrl;
   private readonly noRefresh = () => ({ context: new HttpContext().set(SKIP_REFRESH, true) });
   private inflight: Promise<boolean> | null = null;
+  /** The last refresh was refused because the account is disabled (not merely expired). */
+  refreshRevoked = false;
 
   readonly accessToken = signal<string | null>(null);
   readonly me = signal<StaffMe | null>(null);
@@ -88,7 +90,8 @@ export class SessionService {
       const pair = await firstValueFrom(this.http.post<TokenPair>(`${this.base}/auth/refresh`, { refreshToken }, this.noRefresh()));
       this.setTokens(pair.accessToken, pair.refreshToken);
       return true;
-    } catch {
+    } catch (e) {
+      this.refreshRevoked = (e as { code?: string })?.code === 'access_revoked';
       return false;
     }
   }

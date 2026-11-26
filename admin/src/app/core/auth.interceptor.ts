@@ -27,7 +27,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       return from(session.refresh()).pipe(
         switchMap((ok) => {
           if (ok) return next(withToken(req));
-          void session.signOut('expired');
+          void session.signOut(session.refreshRevoked ? 'disabled' : 'expired');
           return throwError(() => err);
         }),
       );

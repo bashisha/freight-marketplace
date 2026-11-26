@@ -46,6 +46,10 @@ export interface DisputeDetail {
   dropoffDistanceKm: number | null;
 }
 export type DisputeOutcome = 'FullRelease' | 'FullRefund';
+/** Resolved, but the release or refund never happened (a crash or provider error after the decision was saved). */
+export interface UnfinishedDispute {
+  id: string; loadId: string; outcome: DisputeOutcome; loadStatus: string; resolvedAt: string; resolutionNote: string | null; moneyFinishedAt: string | null;
+}
 
 // Loads
 export interface LoadRow {

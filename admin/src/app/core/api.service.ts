@@ -5,7 +5,7 @@ import { map, Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   ActiveJob, AdminLoadDetail, AuditFilter, AuditRow, CarrierDetail, CarrierRow, DisputeDetail, DisputeOutcome, DisputeRow, Link,
-  LoadRow, OrphanRow, Paged, PayoutRow, PlatformSettings, RefundRow, StaffMe, StaffRole, StaffRow, TypeRow, UserDetail, UserRow,
+  LoadRow, OrphanRow, Paged, PayoutRow, PlatformSettings, RefundRow, StaffMe, StaffRole, StaffRow, TypeRow, UnfinishedDispute, UserDetail, UserRow,
   VerificationQueue,
 } from './api.types';
 
@@ -68,6 +68,8 @@ export class ApiService {
   checkpointPhoto(loadId: string, kind: string, index: number): Observable<Link> {
     return this.http.get<Link>(this.url(`/admin/loads/${loadId}/checkpoints/${kind}/photos/${index}`));
   }
+  unfinishedDisputes(): Observable<UnfinishedDispute[]> { return this.http.get<UnfinishedDispute[]>(this.url('/admin/disputes/unfinished')); }
+  finishDispute(id: string): Observable<void> { return this.http.post<void>(this.url(`/admin/disputes/${id}/finish`), null); }
   resolveDispute(id: string, outcome: DisputeOutcome, note: string): Observable<void> {
     return this.http.post<void>(this.url(`/admin/disputes/${id}/resolve`), { outcome, note });
   }

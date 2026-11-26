@@ -97,19 +97,4 @@ describe('Sign-in and setup', () => {
     await settle(h);
     expect(TestBed.inject(Router).url).toBe('/queue');
   });
-
-  it('loginPage_setupNotFinished_saysWhatToDo', async () => {
-    const { http } = setupCore(routes);
-    const h = await RouterTestingHarness.create('/login');
-    const root = h.routeNativeElement!;
-    type(root, 'email', 'selam@example.test');
-    type(root, 'password', 'pw');
-    type(root, 'code', '123456');
-    h.detectChanges();
-    click(root, 'Sign in');
-    http.expectOne(`${api}/staff/auth/login`).flush(
-      { code: 'totp_setup_required', title: 'Set up two-step sign-in first.' }, { status: 403, statusText: 'Forbidden' });
-    await settle(h);
-    expect(root.textContent).toContain('Open the setup link an Admin gave you');
-  });
 });

@@ -7,7 +7,7 @@ import { firstValueFrom, Observable } from 'rxjs';
 
 import { ApiError } from '../../core/api-error';
 import { ApiService } from '../../core/api.service';
-import { OrphanRow, PayoutRow, RefundRow } from '../../core/api.types';
+import { OrphanRow, PayoutRow, RefundRow, UnfinishedDispute } from '../../core/api.types';
 import { eat, etb } from '../../core/format';
 import { NoteDialogComponent, NoteDialogData } from './dialogs';
 
@@ -18,6 +18,22 @@ import { NoteDialogComponent, NoteDialogData } from './dialogs';
   template: `
     <h1>Money</h1>
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+
+    @if (unfinished().length) {
+      <h3 class="alert">Disputes decided, but the money didn't move ({{ unfinished().length }})</h3>
+      <p class="muted">The decision was saved, then the release or refund failed. Finish runs it now (once, even if two people click).</p>
+      <table class="dense">
+        <thead><tr><th>Decided</th><th>Decision</th><th>Load now</th><th>Note</th><th></th></tr></thead>
+        <tbody>
+          @for (u of unfinished(); track u.id) {
+            <tr><td>{{ eat(u.resolvedAt) }}</td>
+              <td>{{ u.outcome === 'FullRelease' ? 'Release to the carrier' : 'Refund the shipper' }}</td>
+              <td><a [routerLink]="['/loads', u.loadId]">{{ u.loadStatus }}</a></td><td>{{ u.resolutionNote ?? '' }}</td>
+              <td><button mat-flat-button type="button" [disabled]="busy()" (click)="finish(u)">Finish</button></td></tr>
+          }
+        </tbody>
+      </table>
+    }
 
     <h3>Failed payouts ({{ failed().length }})</h3>
     <table class="dense">
@@ -70,6 +86,7 @@ import { NoteDialogComponent, NoteDialogData } from './dialogs';
   styles: `
     table { border-collapse: collapse; margin-bottom: 8px; }
     th, td { text-align: left; padding: 5px 10px; border-bottom: 1px solid #eee; }
+    .alert { color: #b3261e; }
   `,
 })
 export class MoneyPage {
@@ -82,11 +99,16 @@ export class MoneyPage {
   readonly payouts = signal<PayoutRow[]>([]);
   readonly refunds = signal<RefundRow[]>([]);
   readonly orphans = signal<OrphanRow[]>([]);
+  readonly unfinished = signal<UnfinishedDispute[]>([]);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
 
   constructor() {
     void this.load();
+  }
+
+  async finish(u: UnfinishedDispute): Promise<void> {
+    await this.act(this.api.finishDispute(u.id), u.outcome === 'FullRelease' ? 'Release sent' : 'Refund sent');
   }
 
   async retry(p: PayoutRow): Promise<void> {
@@ -122,10 +144,12 @@ export class MoneyPage {
 
   private async load(): Promise<void> {
     try {
-      const [failed, all, refunds, orphans] = await Promise.all([
+      const [failed, all, refunds, orphans, unfinished] = await Promise.all([
         firstValueFrom(this.api.payouts('Failed', { pageSize: 200 })), firstValueFrom(this.api.payouts(undefined, { pageSize: 50 })),
         firstValueFrom(this.api.refunds('PendingManual', { pageSize: 200 })), firstValueFrom(this.api.orphanedPayments()),
+        firstValueFrom(this.api.unfinishedDisputes()),
       ]);
+      this.unfinished.set(unfinished);
       this.failed.set(failed.items);
       this.payouts.set(all.items);
       this.refunds.set(refunds.items);

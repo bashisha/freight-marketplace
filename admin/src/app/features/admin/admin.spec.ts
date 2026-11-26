@@ -27,6 +27,7 @@ function flushMoney(http: HttpTestingController) {
   http.match((r) => r.url === `${api}/admin/payouts`).forEach((r) => r.flush(r.request.params.get('status') === 'Failed' ? [failedPayout] : [failedPayout], page([failedPayout])));
   http.match((r) => r.url === `${api}/admin/refunds`).forEach((r) => r.flush([pendingRefund], page([pendingRefund])));
   http.match(`${api}/admin/payments/orphaned`).forEach((r) => r.flush([orphan]));
+  http.match(`${api}/admin/disputes/unfinished`).forEach((r) => r.flush([]));
 }
 
 describe('Admin screens', () => {
@@ -45,6 +46,7 @@ describe('Admin screens', () => {
     http.match((r) => r.url === `${api}/admin/payouts`).forEach((r) => r.flush(r.request.params.get('status') === 'Failed' ? [] : [sent], page([sent])));
     http.match((r) => r.url === `${api}/admin/refunds`).forEach((r) => r.flush([pendingRefund], page([pendingRefund])));
     http.match(`${api}/admin/payments/orphaned`).forEach((r) => r.flush([orphan]));
+    http.match(`${api}/admin/disputes/unfinished`).forEach((r) => r.flush([]));
     await settle(h);
     expect(button(h.routeNativeElement!, 'Retry')).toBeUndefined();
   });
