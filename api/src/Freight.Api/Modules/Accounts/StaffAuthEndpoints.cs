@@ -1,0 +1,159 @@
+using System.Security.Cryptography;
+using Freight.Api.Shared;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Freight.Api.Modules.Accounts;
+
+public record StaffCredentials(string Email, string Password);
+public record StaffLoginRequest(string Email, string Password, string TotpCode);
+
+public static class StaffAuthEndpoints
+{
+    public const string StaffPolicy = "Staff";
+    public const string AdminPolicy = "Admin";
+
+    public static IEndpointRouteBuilder MapStaffAuth(this IEndpointRouteBuilder app)
+    {
+        var g = app.MapGroup("/staff/auth").RequireRateLimiting(AuthEndpoints.RateLimitPolicy).AllowAnonymous();
+
+        g.MapPost("/totp/setup", async (StaffCredentials req, UserManager<AppUser> users) =>
+        {
+            var user = await CheckPasswordAsync(users, req.Email, req.Password);
+            if (user.TwoFactorEnabled)
+                throw new DomainException("totp_already_enabled", "Two-step sign-in is already set up. Ask an admin to reset it.");
+            await users.ResetAuthenticatorKeyAsync(user);
+            var key = (await users.GetAuthenticatorKeyAsync(user))!;
+            var uri = $"otpauth://totp/Freight:{Uri.EscapeDataString(user.Email!)}?secret={key}&issuer=Freight&digits=6";
+            return Results.Ok(new { setupKey = key, otpAuthUri = uri });
+        });
+
+        g.MapPost("/totp/confirm", async (StaffLoginRequest req, UserManager<AppUser> users, TimeProvider clock) =>
+        {
+            var user = await CheckPasswordAsync(users, req.Email, req.Password);
+            var key = await users.GetAuthenticatorKeyAsync(user);
+            if (key is null || !TotpValidator.IsValid(key, req.TotpCode, clock.GetUtcNow()))
+                throw new DomainException("totp_invalid", "That code is wrong.", StatusCodes.Status401Unauthorized);
+            await users.SetTwoFactorEnabledAsync(user, true);
+            return Results.NoContent();
+        });
+
+        g.MapPost("/login", async (StaffLoginRequest req, UserManager<AppUser> users, ITokenService tokens, TimeProvider clock) =>
+        {
+            var user = await CheckPasswordAsync(users, req.Email, req.Password);
+            if (!user.TwoFactorEnabled)
+                throw new DomainException("totp_setup_required", "Set up two-step sign-in first.", StatusCodes.Status403Forbidden)
+                    { Details = new { requiresTotpSetup = true } };
+            var key = await users.GetAuthenticatorKeyAsync(user);
+            if (key is null || !TotpValidator.IsValid(key, req.TotpCode, clock.GetUtcNow()))
+                throw new DomainException("totp_invalid", "That code is wrong.", StatusCodes.Status401Unauthorized);
+            return Results.Ok(await tokens.IssueAsync(user));
+        });
+
+        app.MapGet("/admin/ping", () => Results.Ok("pong")).RequireAuthorization(StaffPolicy);
+        return app;
+    }
+
+    /// <summary>Checks the password for a staff account; failures count towards Identity lockout.</summary>
+    private static async Task<AppUser> CheckPasswordAsync(UserManager<AppUser> users, string email, string password)
+    {
+        var invalid = new DomainException("login_invalid", "Email or password is wrong.", StatusCodes.Status401Unauthorized);
+        var user = await users.FindByEmailAsync(email ?? "");
+        if (user is null || user.IsSuspended) throw invalid;
+        if (!(await users.IsInRoleAsync(user, Roles.Admin) || await users.IsInRoleAsync(user, Roles.Support))) throw invalid;
+        if (await users.IsLockedOutAsync(user))
+            throw new DomainException("login_locked", "Too many attempts. Try again later.", StatusCodes.Status423Locked);
+        if (!await users.CheckPasswordAsync(user, password ?? ""))
+        {
+            await users.AccessFailedAsync(user);
+            throw invalid;
+        }
+        await users.ResetAccessFailedCountAsync(user);
+        return user;
+    }
+}
+
+/// <summary>RFC 6238 TOTP check (SHA1, 6 digits, 30 s steps, ±1 step drift) against the injected clock.</summary>
+public static class TotpValidator
+{
+    public static bool IsValid(string base32Key, string? code, DateTimeOffset now)
+    {
+        if (code is null || code.Trim().Length != 6) return false;
+        var key = Base32Decode(base32Key);
+        var step = now.ToUnixTimeSeconds() / 30;
+        for (var drift = -1; drift <= 1; drift++)
+            if (CryptographicOperations.FixedTimeEquals(
+                    System.Text.Encoding.ASCII.GetBytes(Compute(key, step + drift)),
+                    System.Text.Encoding.ASCII.GetBytes(code.Trim())))
+                return true;
+        return false;
+    }
+
+    private static string Compute(byte[] key, long counter)
+    {
+        var msg = BitConverter.GetBytes(counter);
+        if (BitConverter.IsLittleEndian) Array.Reverse(msg);
+        var hash = HMACSHA1.HashData(key, msg);
+        var o = hash[^1] & 0xf;
+        var bin = ((hash[o] & 0x7f) << 24) | (hash[o + 1] << 16) | (hash[o + 2] << 8) | hash[o + 3];
+        return (bin % 1_000_000).ToString("D6");
+    }
+
+    private static byte[] Base32Decode(string s)
+    {
+        const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+        var bytes = new List<byte>();
+        int buffer = 0, bits = 0;
+        foreach (var c in s.TrimEnd('=').ToUpperInvariant())
+        {
+            var v = alphabet.IndexOf(c);
+            if (v < 0) continue;
+            buffer = (buffer << 5) | v;
+            bits += 5;
+            if (bits >= 8) { bytes.Add((byte)(buffer >> (bits - 8))); bits -= 8; }
+        }
+        return bytes.ToArray();
+    }
+}
+
+public class RoleSeedConfig : IEntityTypeConfiguration<IdentityRole<Guid>>
+{
+    public static readonly Guid AdminRoleId = Guid.Parse("6f1d5d6a-0000-4000-8000-000000000001");
+    public static readonly Guid SupportRoleId = Guid.Parse("6f1d5d6a-0000-4000-8000-000000000002");
+
+    public void Configure(EntityTypeBuilder<IdentityRole<Guid>> b) => b.HasData(
+        new IdentityRole<Guid> { Id = AdminRoleId, Name = Roles.Admin, NormalizedName = "ADMIN", ConcurrencyStamp = "admin" },
+        new IdentityRole<Guid> { Id = SupportRoleId, Name = Roles.Support, NormalizedName = "SUPPORT", ConcurrencyStamp = "support" });
+}
+
+/// <summary>`dotnet run -- seed-admin --email someone@example.com` creates the first admin and prints a one-time password.</summary>
+public static class SeedAdminCommand
+{
+    public static async Task<bool> TryRunAsync(WebApplication app, string[] args)
+    {
+        if (args.Length == 0 || args[0] != "seed-admin") return false;
+        var emailIdx = Array.IndexOf(args, "--email");
+        if (emailIdx < 0 || emailIdx + 1 >= args.Length)
+        {
+            Console.Error.WriteLine("usage: seed-admin --email <email>");
+            return true;
+        }
+        var email = args[emailIdx + 1];
+        using var scope = app.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        var password = Convert.ToBase64String(RandomNumberGenerator.GetBytes(18));
+        var user = new AppUser { UserName = email, Email = email, EmailConfirmed = true };
+        var created = await users.CreateAsync(user, password);
+        if (!created.Succeeded)
+        {
+            Console.Error.WriteLine(string.Join("; ", created.Errors.Select(e => e.Description)));
+            return true;
+        }
+        await users.AddToRoleAsync(user, Roles.Admin);
+        Console.WriteLine($"Admin {email} created. One-time password: {password}");
+        Console.WriteLine("Sign in to the admin panel and set up two-step sign-in, then change this password.");
+        return true;
+    }
+}

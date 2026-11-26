@@ -21,6 +21,8 @@ public static class AccountsModule
                 o.User.RequireUniqueEmail = false;
                 o.User.AllowedUserNameCharacters += "+";
                 o.Password.RequiredLength = 12;
+                o.Lockout.MaxFailedAccessAttempts = 5;
+                o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
             })
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<AppDbContext>()
@@ -47,7 +49,9 @@ public static class AccountsModule
                     },
                 };
             });
-        services.AddAuthorization();
+        services.AddAuthorizationBuilder()
+            .AddPolicy(StaffAuthEndpoints.StaffPolicy, p => p.RequireRole(Roles.Admin, Roles.Support))
+            .AddPolicy(StaffAuthEndpoints.AdminPolicy, p => p.RequireRole(Roles.Admin));
 
         services.AddRateLimiter(o =>
         {

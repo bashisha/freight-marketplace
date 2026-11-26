@@ -344,6 +344,22 @@ namespace Freight.Api.Migrations
                         .HasFilter("[NormalizedName] IS NOT NULL");
 
                     b.ToTable("AspNetRoles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("6f1d5d6a-0000-4000-8000-000000000001"),
+                            ConcurrencyStamp = "admin",
+                            Name = "Admin",
+                            NormalizedName = "ADMIN"
+                        },
+                        new
+                        {
+                            Id = new Guid("6f1d5d6a-0000-4000-8000-000000000002"),
+                            ConcurrencyStamp = "support",
+                            Name = "Support",
+                            NormalizedName = "SUPPORT"
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
