@@ -27,3 +27,11 @@ test('capacitorConfig_appIdAndHttpsScheme', () => {
   assert.match(c, /androidScheme:\s*'https'/);
   assert.match(c, /webDir:\s*'www'/);
 });
+
+test('capacitorConfig_requiresAWebViewTheBuildSupports', () => {
+  // Angular's build targets recent Chrome; on an older Android System WebView Capacitor shows an
+  // "update WebView" notice instead of a blank screen.
+  const m = capConfig().match(/minWebViewVersion:\s*(\d+)/);
+  assert.ok(m, 'android.minWebViewVersion not set');
+  assert.ok(Number(m[1]) >= 107, `minWebViewVersion ${m[1]} is below 107`);
+});

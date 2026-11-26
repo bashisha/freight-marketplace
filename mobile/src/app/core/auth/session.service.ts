@@ -1,7 +1,7 @@
-import { HttpBackend, HttpClient } from '@angular/common/http';
+import { HttpBackend, HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, Injector, signal } from '@angular/core';
 import { Preferences } from '@capacitor/preferences';
-import { firstValueFrom, Subject } from 'rxjs';
+import { firstValueFrom, Subject, timeout } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { Me, TokenPair } from '../api/api.types';
@@ -80,12 +80,14 @@ export class SessionService {
     if (!token) return false;
     try {
       const pair = await firstValueFrom(
-        this.raw.post<TokenPair>(`${environment.apiBaseUrl}/auth/refresh`, { refreshToken: token }),
+        this.raw.post<TokenPair>(`${environment.apiBaseUrl}/auth/refresh`, { refreshToken: token }).pipe(timeout(environment.requestTimeoutMs)),
       );
       await this.setTokens(pair);
       return true;
-    } catch {
-      await this.signOut('expired');
+    } catch (e) {
+      // The server said no: the sign-in is over. Anything else (no signal, timeout, server error) keeps the
+      // session so a driver on a weak connection isn't signed out; the request just fails and can be retried.
+      if (e instanceof HttpErrorResponse && (e.status === 400 || e.status === 401)) await this.signOut('expired');
       return false;
     }
   }

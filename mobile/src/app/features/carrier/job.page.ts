@@ -59,6 +59,10 @@ import { StatusChipComponent } from '../../shared/status-chip/status-chip.compon
           <ion-note [color]="q.status === 'failed' ? 'danger' : 'warning'" role="status" style="display:block">
             {{ (q.status === 'failed' ? 'job.outboxFailed' : 'deliver.queued') | translate }} @if (q.error) { — {{ q.error }} }
           </ion-note>
+          @if (q.status === 'failed') {
+            <ion-button size="small" fill="outline" (click)="retryQueued()">{{ 'common.retry' | translate }}</ion-button>
+            <ion-button size="small" fill="clear" color="danger" (click)="discardQueued()">{{ 'job.discard' | translate }}</ion-button>
+          }
         }
 
         @switch (l.status) {
@@ -70,7 +74,7 @@ import { StatusChipComponent } from '../../shared/status-chip/status-chip.compon
             <ion-button expand="block" [disabled]="busy()" (click)="pickUp()">{{ 'job.pickedUp' | translate }}</ion-button>
           }
           @case ('InTransit') {
-            @if (!queued()) { <ion-button expand="block" [routerLink]="['/c/job', l.id, 'deliver']">{{ 'job.deliver' | translate }}</ion-button> }
+            @if (queued()?.status !== 'pending') { <ion-button expand="block" [routerLink]="['/c/job', l.id, 'deliver']">{{ 'job.deliver' | translate }}</ion-button> }
           }
           @case ('Delivered') { <p>{{ 'job.waitingConfirm' | translate }}</p> }
           @case ('Completed') { <p>{{ 'job.completed' | translate }}</p> }
@@ -116,6 +120,18 @@ export class JobPage implements ViewWillEnter {
     } catch (e) {
       this.error.set(e instanceof ApiError ? e.message : String(e));
     }
+  }
+
+  /** A rejected delivery proof can be dropped, so the driver can deliver again. */
+  async discardQueued(): Promise<void> {
+    const item = this.queued();
+    if (item) await this.outbox.discard(item.id);
+  }
+
+  async retryQueued(): Promise<void> {
+    const item = this.queued();
+    if (item) await this.outbox.retry(item.id);
+    await this.refresh();
   }
 
   async pickUp(): Promise<void> {

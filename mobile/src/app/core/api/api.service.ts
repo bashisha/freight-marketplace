@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import {
-  AddTruckRequest, BidView, CarrierBidItem, CarrierView, CheckoutSession, CodeName, Contacts, CreateCarrierRequest,
+  AddTruckRequest, BidView, PaymentCheck, CarrierBidItem, CarrierView, CheckoutSession, CodeName, Contacts, CreateCarrierRequest,
   DeliveryCheckpoint, DisputeItem, DocumentItem, Eligibility, IdResponse, Invitation, LoadView, Me, NearbyQuery,
   NearbyResult, PayoutAccountItem, PayoutAccountRequest, PayoutBank, PayoutBreakdown, PlaceBidRequest, PostLoadRequest,
   TokenPair, TruckView, UpdateLoadRequest,
@@ -91,7 +91,7 @@ export class ApiService {
 
   // Award, payment, delivery, disputes
   award(loadId: string, bidId: string): Observable<CheckoutSession> { return this.http.post<CheckoutSession>(this.url(`/loads/${loadId}/award`), { bidId }); }
-  verifyPayment(loadId: string): Observable<{ status: string }> { return this.http.post<{ status: string }>(this.url(`/loads/${loadId}/payment/verify`), null); }
+  verifyPayment(loadId: string): Observable<PaymentCheck> { return this.http.post<PaymentCheck>(this.url(`/loads/${loadId}/payment/verify`), null); }
   contacts(loadId: string): Observable<Contacts> { return this.http.get<Contacts>(this.url(`/loads/${loadId}/contacts`)); }
   pickup(loadId: string, lat: number, lng: number): Observable<void> { return this.http.post<void>(this.url(`/loads/${loadId}/pickup`), { lat, lng }); }
   deliver(loadId: string, form: FormData): Observable<void> { return this.http.post<void>(this.url(`/loads/${loadId}/deliver`), form); }

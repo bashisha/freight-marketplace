@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, computed, effect, inject, Input, signal } from '@angular/core';
+import { Component, computed, effect, inject, Input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   AlertController, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonItem, IonLabel, IonList, IonNote, IonTitle,
@@ -53,9 +53,16 @@ export class LoadDetailPage implements ViewWillEnter {
 
   constructor() {
     // A payment verified elsewhere (deep link, resume) for this load: show the new state.
+    // Each result is handled once, and the page's own load signal is not tracked (refreshing replaces it,
+    // which would otherwise re-run this effect forever).
+    let handled: unknown = null;
     effect(() => {
       const result = this.payments.lastResult();
-      if (result && result.loadId === this.id && result.status !== this.load()?.status) void this.refresh();
+      if (!result || result === handled || result.loadId !== this.id) return;
+      handled = result;
+      untracked(() => {
+        if (result.status !== this.load()?.status) void this.refresh();
+      });
     });
   }
 
@@ -91,7 +98,7 @@ export class LoadDetailPage implements ViewWillEnter {
   }
 
   async payNow(): Promise<void> {
-    await this.payments.reopenCheckout(this.id);
+    if (!(await this.payments.reopenCheckout(this.id))) this.error.set(this.translate.instant('loadDetail.checkoutGone'));
   }
 
   async confirmDelivery(confirmed = false): Promise<void> {

@@ -74,6 +74,25 @@ public class AwardPaymentTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Verify_WhileUnpaid_ReturnsCheckoutToReopen_AfterPaid_DoesNot()
+    {
+        var s = await AwardSetup.BiddingAsync(factory);
+        var award = await AwardSetup.AwardAsync(s);
+
+        var pending = await (await s.Shipper.PostAsync($"/loads/{s.LoadId}/payment/verify", null)).Content.ReadFromJsonAsync<VerifyBody>();
+        Assert.Equal("AwardedPaymentPending", pending!.Status);
+        Assert.Equal(award.CheckoutUrl, pending.CheckoutUrl);
+        Assert.Equal(award.TxRef, pending.TxRef);
+
+        await AwardSetup.WebhookAsync(factory, factory.Escrow.PayLatest(s.LoadId));
+        var paid = await (await s.Shipper.PostAsync($"/loads/{s.LoadId}/payment/verify", null)).Content.ReadFromJsonAsync<VerifyBody>();
+        Assert.Equal("AwardedPaid", paid!.Status);
+        Assert.Null(paid.CheckoutUrl);
+    }
+
+    private record VerifyBody(string Status, string? CheckoutUrl, string? TxRef);
+
+    [Fact]
     public async Task Webhook_Paid_MarksAwardedPaidAndOthersLost()
     {
         var s = await AwardSetup.BiddingAsync(factory);

@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { ApiError } from '../api/api-error';
 import { ApiService } from '../api/api.service';
+import { SessionService } from '../auth/session.service';
 import { NetworkService } from '../device/network.service';
 import { dataUrlToBlob } from '../device/photo.service';
 
@@ -40,6 +41,7 @@ export interface DeliveryDraft {
 export class OutboxService {
   private readonly api = inject(ApiService);
   private readonly network = inject(NetworkService);
+  private readonly session = inject(SessionService);
   private readonly injector = inject(Injector);
   /** Capacitor plugins as fields so tests can replace them. */
   files: Pick<typeof Filesystem, 'writeFile' | 'readFile' | 'deleteFile' | 'mkdir'> = Filesystem;
@@ -101,7 +103,15 @@ export class OutboxService {
     return this.pending().find((i) => i.loadId === loadId);
   }
 
+  /** Puts a failed item back in the queue and tries again. */
+  async retry(id: string): Promise<void> {
+    await this.save(this.pending().map((i) => (i.id === id ? { ...i, status: 'pending' as const, error: undefined } : i)));
+    await this.flush();
+  }
+
   private async doFlush(): Promise<void> {
+    // Proof is sent as the signed-in driver; with nobody signed in, wait.
+    if (!this.session.isSignedIn()) return;
     for (const item of this.pending().filter((i) => i.status === 'pending')) {
       try {
         const form = new FormData();
@@ -116,12 +126,27 @@ export class OutboxService {
         await this.deleteFiles(item);
         await this.save(this.pending().filter((i) => i.id !== item.id));
       } catch (e) {
-        const retryable = !(e instanceof ApiError) || e.offline || e.status >= 500 || e.status === 408 || e.status === 429;
+        if (e instanceof ApiError && e.code === 'not_in_transit' && (await this.alreadyDelivered(item.loadId))) {
+          // An earlier attempt reached the server even though we saw an error (e.g. a timeout): it's done.
+          await this.deleteFiles(item);
+          await this.save(this.pending().filter((i) => i.id !== item.id));
+          continue;
+        }
+        const retryable = !(e instanceof ApiError) || e.offline || e.status >= 500 || [401, 403, 408, 429].includes(e.status);
         if (!retryable) {
           await this.save(this.pending().map((i) => (i.id === item.id ? { ...i, status: 'failed' as const, error: (e as ApiError).message } : i)));
         }
         // Retryable: leave it for the next flush.
       }
+    }
+  }
+
+  private async alreadyDelivered(loadId: string): Promise<boolean> {
+    try {
+      const load = await firstValueFrom(this.api.load(loadId));
+      return ['Delivered', 'Completed', 'Disputed'].includes(load.status);
+    } catch {
+      return false;
     }
   }
 

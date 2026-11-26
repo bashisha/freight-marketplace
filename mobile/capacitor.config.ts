@@ -9,6 +9,10 @@ const config: CapacitorConfig = {
     // The app runs at https://localhost inside the WebView (secure context for GPS and camera).
     androidScheme: 'https',
   },
+  android: {
+    // Below this the build's JavaScript doesn't run; Capacitor shows an "update WebView" notice instead.
+    minWebViewVersion: 107,
+  },
   plugins: {
     PushNotifications: { presentationOptions: ['badge', 'sound', 'alert'] },
   },

@@ -11,7 +11,8 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   // Looked up only when an error happens, so creating TranslateService never depends on this interceptor.
   const injector = inject(Injector);
   return next(req).pipe(
-    timeout(environment.requestTimeoutMs),
+    // Multipart uploads (photos, documents) need far longer on 2G/EDGE than ordinary requests.
+    timeout(req.body instanceof FormData ? environment.uploadTimeoutMs : environment.requestTimeoutMs),
     catchError((err: unknown) => throwError(() => toApiError(err, injector.get(TranslateService)))),
   );
 };

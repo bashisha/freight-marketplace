@@ -55,11 +55,13 @@ environment variables (`Section__Key`). Never commit them.
 | `Chapa:WebhookSecret` | Webhook secret hash set in the Chapa dashboard; point the webhook at `POST /payments/chapa/webhook` |
 | `Chapa:TelebirrBankCode` | Chapa's `bank_code` for telebirr — **look it up with `GET https://api.chapa.co/v1/banks`**; it isn't documented |
 | `Chapa:ReturnUrl` | Where Chapa returns the shipper after checkout (app deep link) |
+| `Chapa:Banks` | Banks and wallets a carrier can be paid out to: a list of `{ Code, Name }` using Chapa's bank codes (`GET https://api.chapa.co/v1/banks`). Served at `GET /payout-banks`; the API logs a warning at start-up when it's empty |
 | `Sms:AfroMessage:Token`, `:IdentifierId`, `:SenderId` | AfroMessage SMS gateway; sender ID must be registered with the Ethiopian Communications Authority |
 | `Push:Fcm:CredentialsJson` | Firebase service-account JSON for push notifications |
 | `Files:Provider` | `Local` (disk, dev/on-prem) or `Blob` |
 | `Files:BlobConnectionString`, `Files:BlobContainer` | Azure Blob Storage (account-key connection string, needed to sign read links) |
 | `Admin:Origin` | Admin web app origin(s), comma-separated, for CORS |
+| `Cors:Origins` | Other allowed origins, comma-separated. Production ships `https://localhost`, which is the Android app's WebView origin; add others only if you need them |
 | `Jobs:Enabled` | Run the Hangfire job server (payment timeouts, auto-release, payout retries, load expiry). Dashboard: `/hangfire` (Admin only) |
 | `Database:MigrateOnStartup` | Apply migrations at start-up (fine for a single instance; use a migration bundle when scaling out) |
 | `Notifications:Culture` | `ti` (default) or `en` |

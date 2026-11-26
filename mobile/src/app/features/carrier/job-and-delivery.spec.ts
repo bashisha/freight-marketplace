@@ -5,6 +5,7 @@ import { ApiMock, fail, ok } from '../../../testing/api-mock';
 import { testI18n } from '../../../testing/test-i18n';
 import { LoadView } from '../../core/api/api.types';
 import { ApiService } from '../../core/api/api.service';
+import { SessionService } from '../../core/auth/session.service';
 import { LocationService } from '../../core/device/location.service';
 import { NetworkService } from '../../core/device/network.service';
 import { PhotoService } from '../../core/device/photo.service';
@@ -37,6 +38,7 @@ function setup(api: ApiMock, gps: { lat: number; lng: number } | null = { lat: 1
   vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   TestBed.inject(LocationService).current = vi.fn().mockResolvedValue(gps);
   const files = memoryFiles();
+  TestBed.inject(SessionService).accessToken.set('token'); // the outbox only sends for a signed-in driver
   const outbox = TestBed.inject(OutboxService);
   outbox.files = files as never;
   TestBed.inject(PhotoService).camera = { getPhoto: vi.fn().mockResolvedValue({ dataUrl: 'data:image/jpeg;base64,AAAA' }) } as never;

@@ -77,6 +77,8 @@ export interface CarrierBidItem {
 }
 
 export interface CheckoutSession { checkoutUrl: string; txRef: string }
+/** POST /loads/{id}/payment/verify: the load's status, and while still unpaid the checkout to (re)open. */
+export interface PaymentCheck { status: string; checkoutUrl?: string | null; txRef?: string | null }
 export interface Person { name: string | null; phone: string | null }
 export interface Contacts { shipper: Person[]; carrier: { name: string; owner: Person; driver: Person } }
 export interface DeliveryCheckpoint { kind: 'Pickup' | 'Delivery'; lat: number; lng: number; capturedAt: string; receivedAt: string; photoUrls: string[] }

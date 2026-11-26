@@ -27,26 +27,35 @@ export class PushService {
 
   private token: string | null = null;
   private started = false;
+  private listening = false;
 
   async init(): Promise<void> {
     if (!this.isNative() || this.started) return;
     this.started = true;
     try {
       const permission = await this.plugin.requestPermissions();
-      if (permission.receive !== 'granted') return;
-      await this.plugin.addListener('registration', ({ value }) => {
-        this.token = value;
-        void firstValueFrom(this.api.registerDevice(value, 'android'), { defaultValue: undefined }).catch(() => undefined);
-      });
-      await this.plugin.addListener('pushNotificationActionPerformed', ({ notification }) => {
-        const route = this.routeFor((notification.data ?? {}) as Record<string, string>);
-        if (route) void this.router.navigate(route.commands, route.extras);
-      });
+      if (permission.receive !== 'granted') {
+        this.started = false;
+        return;
+      }
+      if (!this.listening) await this.addListeners();
       await this.plugin.register();
     } catch {
       // Push is a nice-to-have: SMS still covers the critical events.
       this.started = false;
     }
+  }
+
+  private async addListeners(): Promise<void> {
+    this.listening = true;
+    await this.plugin.addListener('registration', ({ value }) => {
+      this.token = value;
+      void firstValueFrom(this.api.registerDevice(value, 'android'), { defaultValue: undefined }).catch(() => undefined);
+    });
+    await this.plugin.addListener('pushNotificationActionPerformed', ({ notification }) => {
+      const route = this.routeFor((notification.data ?? {}) as Record<string, string>);
+      if (route) void this.router.navigate(route.commands, route.extras);
+    });
   }
 
   /** The screen a tapped notification opens. */
@@ -69,7 +78,13 @@ export class PushService {
   /** On sign-out: stop this phone receiving the previous user's notifications. */
   async unregister(): Promise<void> {
     const token = this.token;
-    this.token = null;
+    this.reset();
     if (token) await firstValueFrom(this.api.unregisterDevice(token), { defaultValue: undefined }).catch(() => undefined);
+  }
+
+  /** Forget this session's registration so the next sign-in registers the device again. */
+  reset(): void {
+    this.token = null;
+    this.started = false;
   }
 }

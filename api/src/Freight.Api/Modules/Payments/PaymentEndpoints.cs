@@ -28,7 +28,9 @@ public static class PaymentEndpoints
                 .OrderByDescending(a => a.CreatedAt).FirstOrDefaultAsync() ?? throw new NotFoundException();
             await payments.HandleCollectionAsync(attempt.TxRef);
             var status = await db.Loads.Where(l => l.Id == loadId).Select(l => l.Status).SingleAsync();
-            return Results.Ok(new { status = status.ToString() });
+            // While still unpaid, hand back the open checkout so the app can reopen it (reinstalled app, other phone).
+            var open = status == LoadStatus.AwardedPaymentPending && attempt.Status == PaymentAttemptStatus.Pending;
+            return Results.Ok(new { status = status.ToString(), checkoutUrl = open ? attempt.CheckoutUrl : null, txRef = open ? attempt.TxRef : null });
         });
 
         g.MapGet("/contacts", async (Guid loadId, ICurrentUser me, AppDbContext db, IShipperService shippers, ICarrierService carriers) =>

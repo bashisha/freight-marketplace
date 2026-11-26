@@ -11,4 +11,11 @@ public static class PayoutBankEndpoints
             Results.Ok(config.GetSection("Chapa:Banks").Get<List<PayoutBank>>() ?? []));
         return app;
     }
+
+    /// <summary>Config gaps worth a warning at startup: without banks, carriers can't add a payout account.</summary>
+    public static IEnumerable<string> StartupWarnings(IConfiguration config)
+    {
+        if ((config.GetSection("Chapa:Banks").Get<List<PayoutBank>>() ?? []).Count == 0)
+            yield return "Chapa:Banks is empty: carriers cannot add a payout account until it lists the supported banks.";
+    }
 }

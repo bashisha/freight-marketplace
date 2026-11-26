@@ -119,6 +119,8 @@ var devFakes = Freight.Api.Dev.DevFakes.Enabled(builder.Environment, config);
 if (devFakes) Freight.Api.Dev.DevFakes.AddDevFakes(builder.Services);
 
 var app = builder.Build();
+if (!app.Environment.IsDevelopment())
+    foreach (var warning in PayoutBankEndpoints.StartupWarnings(app.Configuration)) app.Logger.LogWarning("{Warning}", warning);
 
 app.UseForwardedHeaders();
 app.UseExceptionHandler();

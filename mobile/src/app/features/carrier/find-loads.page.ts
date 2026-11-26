@@ -84,8 +84,10 @@ export class FindLoadsPage implements OnInit {
     if (this.origin() === 'gps') {
       const here = await this.location.current();
       if (!here) {
-        // No GPS: let the carrier pick a place instead of a dead end.
+        // No GPS: let the carrier pick a place instead of a dead end, and meanwhile show the last list we had.
         this.needsMapPick.set(true);
+        const cached = await this.cache.get<NearbyResult>(CACHE_KEY);
+        if (cached && this.items().length === 0) this.show(cached.value, true);
         return;
       }
       q.lat = here.lat;

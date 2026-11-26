@@ -41,9 +41,15 @@ export class PaymentReturnService {
     await this.browser.open({ url: session.checkoutUrl });
   }
 
+  /** Reopens checkout: the link saved on this phone, or else the one the server kept (app reinstalled, other phone). */
   async reopenCheckout(loadId: string): Promise<boolean> {
-    const pending = await this.pending();
-    if (!pending || pending.loadId !== loadId) return false;
+    let pending = await this.pending();
+    if (!pending || pending.loadId !== loadId) {
+      const server = await firstValueFrom(this.api.verifyPayment(loadId)).catch(() => null);
+      if (!server?.checkoutUrl || server.status !== 'AwardedPaymentPending') return false;
+      pending = { loadId, txRef: server.txRef ?? '', checkoutUrl: server.checkoutUrl };
+      await Preferences.set({ key: PENDING_KEY, value: JSON.stringify(pending) });
+    }
     await this.browser.open({ url: pending.checkoutUrl });
     return true;
   }
