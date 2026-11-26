@@ -13,6 +13,13 @@ public class RoleMatrixTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         { "POST", $"/admin/users/{Id}/suspend" },
         { "POST", $"/admin/users/{Id}/unsuspend" },
+        { "POST", $"/admin/users/{Id}/lock-out" },
+        { "POST", $"/admin/users/{Id}/unlock" },
+        { "GET", $"/admin/users/{Id}/active-jobs" },
+        { "POST", $"/admin/carriers/{Id}/suspend" },
+        { "POST", $"/admin/carriers/{Id}/unsuspend" },
+        { "POST", $"/admin/trucks/{Id}/suspend" },
+        { "POST", $"/admin/trucks/{Id}/unsuspend" },
         { "POST", $"/admin/payouts/{Id}/retry" },
         { "POST", $"/admin/refunds/{Id}/mark-done" },
         { "GET", "/admin/payments/orphaned" },

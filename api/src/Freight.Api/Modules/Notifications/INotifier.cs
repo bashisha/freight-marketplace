@@ -4,6 +4,7 @@ public enum NotificationType
 {
     NewNearbyLoad, NewBid, BidAwarded, LoadClosed, PaymentReceived, PaymentFailed, PickedUp, Delivered, DeliveryConfirmed,
     AutoReleased, PayoutSent, PayoutFailed, DocumentApproved, DocumentRejected, DisputeOpened, DisputeResolved,
+    BidWithdrawn, AccountSuspended,
 }
 
 public interface INotifier

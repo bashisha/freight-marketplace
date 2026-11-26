@@ -115,6 +115,12 @@ public class BidEligibilityTests
     public void SuspendedDriver() => AssertOnly("user_suspended", Input(driver: Driver(suspended: true)));
 
     [Fact]
+    public void SuspendedCarrier() => AssertOnly("carrier_suspended", Input() with { CarrierSuspended = true });
+
+    [Fact]
+    public void SuspendedTruck() => AssertOnly("truck_suspended", Input() with { TruckSuspended = true });
+
+    [Fact]
     public void OwnerDriverPlacingOwnBid_Ok() =>
         Assert.True(BidEligibility.Check(Input(placer: Owner(driver: true), driver: Owner(driver: true), docs: AllDocs(OwnerId)), Today).Ok);
 

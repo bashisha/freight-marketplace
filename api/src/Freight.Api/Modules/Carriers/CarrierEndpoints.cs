@@ -23,6 +23,8 @@ public static class CarrierEndpoints
         {
             if (string.IsNullOrWhiteSpace(req.Name))
                 throw new DomainException("name_required", "Enter the carrier name.", StatusCodes.Status422UnprocessableEntity);
+            if (await db.Users.AnyAsync(u => u.Id == me.UserId && u.IsSuspended))
+                throw new DomainException("user_suspended", "This account is suspended. Contact support.", StatusCodes.Status403Forbidden);
             if (await carriers.MembershipAsync(me.UserId) is not null)
                 throw new DomainException("already_member", "You already belong to a carrier.");
             var carrier = new Carrier { Name = req.Name.Trim(), IsCompany = req.IsCompany, OwnerUserId = me.UserId };
@@ -119,6 +121,8 @@ public static class CarrierEndpoints
             var now = clock.GetUtcNow();
             var invitation = await db.Invitations.SingleOrDefaultAsync(i => i.Id == id && i.Phone == phone && i.AcceptedAt == null && i.ExpiresAt > now)
                              ?? throw new NotFoundException("Invitation not found or expired.");
+            if (await db.Users.AnyAsync(u => u.Id == me.UserId && u.IsSuspended))
+                throw new DomainException("user_suspended", "This account is suspended. Contact support.", StatusCodes.Status403Forbidden);
             if (await carriers.MembershipAsync(me.UserId) is not null)
                 throw new DomainException("already_member", "You already belong to a carrier. Leave it first.");
             invitation.AcceptedAt = now;

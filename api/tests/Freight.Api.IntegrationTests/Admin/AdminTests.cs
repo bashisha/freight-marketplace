@@ -153,7 +153,8 @@ public class AdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Contains("user_suspended", await bid.Content.ReadAsStringAsync());
 
         Assert.Equal(HttpStatusCode.NoContent, (await support.PostAsJsonAsync($"/admin/users/{tokens.UserId}/suspend", new { reason = "Spam" })).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized,
+        // Suspension stops new work only; the session stays (lock-out is the separate, Admin-only fraud action).
+        Assert.Equal(HttpStatusCode.OK,
             (await factory.CreateClient().PostAsJsonAsync("/auth/refresh", new { refreshToken = tokens.RefreshToken })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await support.PostAsync($"/admin/users/{c.UserId}/unsuspend", null)).StatusCode);
         Assert.Equal(HttpStatusCode.Created, (await BidSetup.PutBidAsync(c, loadId, 20000m)).StatusCode);

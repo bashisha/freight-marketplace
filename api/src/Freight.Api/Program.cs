@@ -53,6 +53,7 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
 
 // Shared
 builder.Services.AddScoped<IAuditLog, AuditLog>();
+builder.Services.AddScoped<Freight.Api.Modules.Admin.IShipperWithdrawalNotice, Freight.Api.Modules.Admin.ShipperWithdrawalNotice>();
 builder.Services.AddScoped<ISettingsService, SettingsService>();
 builder.Services.Configure<FileStoreOptions>(config.GetSection("Files"));
 if (string.Equals(config["Files:Provider"], "Blob", StringComparison.OrdinalIgnoreCase))
@@ -142,7 +143,7 @@ app.MapPayments();
 app.MapDelivery();
 app.MapDisputes();
 app.MapNotifications();
-app.MapGroup("/admin").RequireAuthorization(StaffAuthEndpoints.StaffPolicy).MapAdminVerification().MapAdminOps().MapAdminStaff();
+app.MapGroup("/admin").RequireAuthorization(StaffAuthEndpoints.StaffPolicy).MapAdminVerification().MapAdminOps().MapAdminStaff().MapAdminSuspensions();
 LocalFileStore.MapEndpoint(app);
 if (devFakes) Freight.Api.Dev.DevFakes.MapDevFakes(app);
 app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions

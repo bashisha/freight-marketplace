@@ -84,7 +84,7 @@ public class TokenService(AppDbContext db, IOptions<JwtOptions> options, TimePro
         if (token.ExpiresAt <= now) throw Invalid();
 
         var user = await db.Users.SingleAsync(u => u.Id == token.UserId);
-        if (user.IsSuspended)
+        if (user.AccessBlocked)
         {
             await RevokeFamilyAsync(token.FamilyId);
             throw Invalid();

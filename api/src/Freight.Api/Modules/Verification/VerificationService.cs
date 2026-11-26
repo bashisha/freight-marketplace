@@ -212,6 +212,6 @@ public class VerificationService(AppDbContext db, IFileStore files, ICarrierServ
             carrier.Id, carrier.IsCompany, carrier.OwnerUserId,
             Info(placer), driver is null ? null : Info(driver),
             truck is null ? null : new TruckInfo(truck.Id, truck.CarrierId, truck.TruckTypeId, truck.CapacityTonnes),
-            docs, requiredTruckTypeId, weightTonnes), LocalDate.Today(clock));
+            docs, requiredTruckTypeId, weightTonnes, carrier.IsSuspended, truck?.IsSuspended == true), LocalDate.Today(clock));
     }
 }

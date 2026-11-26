@@ -13,7 +13,8 @@ public record TruckInfo(Guid Id, Guid CarrierId, Guid TruckTypeId, decimal Capac
 public record EligibilityInput(
     Guid CarrierId, bool CarrierIsCompany, Guid OwnerUserId,
     MemberInfo? Placer, MemberInfo? Driver, TruckInfo? Truck,
-    IReadOnlyList<DocInfo> Documents, Guid? RequiredTruckTypeId = null, decimal? WeightTonnes = null);
+    IReadOnlyList<DocInfo> Documents, Guid? RequiredTruckTypeId = null, decimal? WeightTonnes = null,
+    bool CarrierSuspended = false, bool TruckSuspended = false);
 
 public record EligibilityResult(bool Ok, IReadOnlyList<string> Reasons);
 
@@ -71,6 +72,8 @@ public static class BidEligibility
         }
 
         if (placer?.Suspended == true || driver?.Suspended == true) reasons.Add("user_suspended");
+        if (input.CarrierSuspended) reasons.Add("carrier_suspended");
+        if (input.TruckSuspended) reasons.Add("truck_suspended");
 
         return new EligibilityResult(reasons.Count == 0, reasons);
     }

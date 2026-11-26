@@ -294,6 +294,9 @@ namespace Freight.Api.Migrations
                     b.Property<bool>("IsCompany")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsSuspended")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -389,6 +392,9 @@ namespace Freight.Api.Migrations
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("IsSuspended")
+                        .HasColumnType("bit");
 
                     b.Property<Point>("LastKnownLocation")
                         .HasColumnType("geography");

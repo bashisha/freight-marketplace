@@ -91,27 +91,6 @@ public static class AdminVerificationEndpoints
                                      }).Take(50).ToListAsync());
         });
 
-        admin.MapPost("/users/{id:guid}/suspend", async (Guid id, ReasonRequest req, ICurrentUser me, AppDbContext db, ITokenService tokens, IAuditLog audit) =>
-        {
-            if (string.IsNullOrWhiteSpace(req.Reason))
-                throw new DomainException("reason_required", "Give a reason for the suspension.", StatusCodes.Status422UnprocessableEntity);
-            var user = await db.Users.SingleOrDefaultAsync(u => u.Id == id) ?? throw new NotFoundException();
-            user.IsSuspended = true;
-            await db.SaveChangesAsync();
-            await tokens.RevokeAllForUserAsync(id);
-            await audit.RecordAsync(me.UserId, "user.suspend", "User", id, new { req.Reason });
-            return Results.NoContent();
-        }).RequireAuthorization(StaffAuthEndpoints.AdminPolicy);
-
-        admin.MapPost("/users/{id:guid}/unsuspend", async (Guid id, ICurrentUser me, AppDbContext db, IAuditLog audit) =>
-        {
-            var user = await db.Users.SingleOrDefaultAsync(u => u.Id == id) ?? throw new NotFoundException();
-            user.IsSuspended = false;
-            await db.SaveChangesAsync();
-            await audit.RecordAsync(me.UserId, "user.unsuspend", "User", id);
-            return Results.NoContent();
-        }).RequireAuthorization(StaffAuthEndpoints.AdminPolicy);
-
         return admin;
     }
 }

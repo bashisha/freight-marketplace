@@ -70,7 +70,7 @@ public class Notifier(AppDbContext db, IPushSender push, ISmsSender sms, Notific
     public static readonly HashSet<NotificationType> Critical =
     [
         NotificationType.BidAwarded, NotificationType.PaymentReceived, NotificationType.PayoutSent,
-        NotificationType.DisputeOpened, NotificationType.DisputeResolved,
+        NotificationType.DisputeOpened, NotificationType.DisputeResolved, NotificationType.AccountSuspended,
     ];
 
     public async Task NotifyAsync(Guid userId, NotificationType type, IReadOnlyDictionary<string, string> data)
