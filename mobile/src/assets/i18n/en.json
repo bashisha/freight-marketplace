@@ -43,7 +43,11 @@
     "bid_too_low": "After fees you would receive nothing. Raise your bid.",
     "bid_invalid": "Enter a bid above zero.",
     "bid_conflict": "Someone in your carrier just bid on this load. Refresh and try again.",
-    "no_location": "Share your location or pick a place on the map."
+    "no_location": "Share your location or pick a place on the map.",
+    "not_ready_for_pickup": "This load can't be picked up now.",
+    "not_in_transit": "Mark the load as picked up first.",
+    "photo_required": "Take at least one photo of the delivered cargo.",
+    "captured_at_invalid": "The delivery time must be after pickup and not in the future."
   },
   "auth": {
     "title": "Sign in",
@@ -368,5 +372,27 @@
     "won": "Won",
     "closed": "Closed",
     "none": "Nothing here yet."
+  },
+  "job": {
+    "title": "Job",
+    "shipper": "Shipper",
+    "pickedUp": "I picked up the load",
+    "noGps": "We couldn't get your location. Tap the map where you picked up.",
+    "deliver": "Deliver – take photos",
+    "waitingConfirm": "Delivered. Waiting for the shipper to confirm (payment is released automatically after 48 hours).",
+    "completed": "Completed. Your payment has been sent.",
+    "disputed": "A problem was reported. Payment is on hold until our team resolves it.",
+    "outboxFailed": "Your delivery proof was not accepted"
+  },
+  "deliver": {
+    "title": "Proof of delivery",
+    "intro": "Take 1 to 5 photos of the delivered cargo. The time and place of the first photo are recorded.",
+    "noGps": "We couldn't get your location. Tap the map where you delivered.",
+    "submit": "Send proof of delivery",
+    "queued": "Saved on your phone. It will be sent automatically when you're back online.",
+    "errors": {
+      "photo": "Take at least one photo of the delivered cargo.",
+      "place": "Tap the map where you delivered."
+    }
   }
 }

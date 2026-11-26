@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { IonApp, IonRouterOutlet } from '@ionic/angular';
 
 import { SessionService } from './core/auth/session.service';
+import { OutboxService } from './core/offline/outbox.service';
 import { PaymentReturnService } from './core/payments/payment-return.service';
 
 @Component({
@@ -16,9 +17,14 @@ export class AppComponent {
     const router = inject(Router);
     const session = inject(SessionService);
     const payments = inject(PaymentReturnService);
+    const outbox = inject(OutboxService);
     // Once signed in, re-check any Chapa payment left pending (app killed during checkout) and listen for returns.
     effect(() => {
-      if (session.isSignedIn()) untracked(() => void payments.init());
+      if (session.isSignedIn()) untracked(() => {
+        void payments.init();
+        // Send any delivery proof saved while offline, and keep sending as the connection returns.
+        void outbox.init();
+      });
     });
     // Whenever the session ends (signed out, or the refresh token was rejected), go back to sign-in.
     session
