@@ -40,7 +40,7 @@ public static class LocalDate
 }
 
 public class VerificationService(AppDbContext db, IFileStore files, ICarrierService carriers, IOtpService otp,
-    IAuditLog audit, ISettingsService settings, TimeProvider clock) : IVerificationService, IPayoutAccountService, IEligibilityService
+    IAuditLog audit, ISettingsService settings, Notifications.INotifier notifier, TimeProvider clock) : IVerificationService, IPayoutAccountService, IEligibilityService
 {
     private static DomainException Unprocessable(string code, string message) => new(code, message, StatusCodes.Status422UnprocessableEntity);
 
@@ -89,6 +89,8 @@ public class VerificationService(AppDbContext db, IFileStore files, ICarrierServ
         doc.ReviewedAt = clock.GetUtcNow();
         await db.SaveChangesAsync();
         await audit.RecordAsync(staffUserId, approve ? "document.approve" : "document.reject", nameof(Document), doc.Id, new { reason });
+        await notifier.NotifyAsync(doc.OwnerUserId, approve ? Notifications.NotificationType.DocumentApproved : Notifications.NotificationType.DocumentRejected,
+            new Dictionary<string, string> { ["documentId"] = doc.Id.ToString(), ["type"] = doc.Type.ToString() });
     }
 
     public async Task<Uri> GetDocumentUrlAsync(Guid documentId, Guid actorUserId, bool asStaff)

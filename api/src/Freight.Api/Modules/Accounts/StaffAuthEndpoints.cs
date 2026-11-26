@@ -51,7 +51,6 @@ public static class StaffAuthEndpoints
             return Results.Ok(await tokens.IssueAsync(user));
         });
 
-        app.MapGet("/admin/ping", () => Results.Ok("pong")).RequireAuthorization(StaffPolicy);
         return app;
     }
 

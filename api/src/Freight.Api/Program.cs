@@ -1,4 +1,5 @@
 using Freight.Api.Modules.Accounts;
+using Freight.Api.Modules.Admin;
 using Freight.Api.Modules.Bids;
 using Freight.Api.Modules.Carriers;
 using Freight.Api.Modules.Delivery;
@@ -105,6 +106,7 @@ app.MapPayments();
 app.MapDelivery();
 app.MapDisputes();
 app.MapNotifications();
+app.MapGroup("/admin").RequireAuthorization(StaffAuthEndpoints.StaffPolicy).MapAdminVerification().MapAdminOps();
 LocalFileStore.MapEndpoint(app);
 app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
 {
