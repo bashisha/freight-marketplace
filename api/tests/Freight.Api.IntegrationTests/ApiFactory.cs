@@ -16,6 +16,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly string _dbName = $"freight_test_{Guid.NewGuid():N}";
     public FakeSmsSender Sms { get; } = new();
+    public InMemoryFileStore Files { get; } = new();
     public FakeTimeProvider Clock { get; }= new(new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero));
 
     public string ConnectionString =>
@@ -40,6 +41,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<TimeProvider>(Clock);
             services.RemoveAll<ISmsSender>();
             services.AddSingleton<ISmsSender>(Sms);
+            services.RemoveAll<Freight.Api.Shared.Files.IFileStore>();
+            services.AddSingleton<Freight.Api.Shared.Files.IFileStore>(Files);
             ConfigureTestServices(services);
         });
     }

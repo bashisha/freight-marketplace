@@ -1,6 +1,8 @@
 using Freight.Api.Modules.Accounts;
 using Freight.Api.Modules.Carriers;
 using Freight.Api.Modules.Shippers;
+using Freight.Api.Modules.Verification;
+using Freight.Api.Shared.Files;
 using Freight.Api.Modules.Payments;
 using Freight.Api.Shared;
 using Freight.Api.Shared.Audit;
@@ -14,6 +16,7 @@ builder.Services.AddDbContext<AppDbContext>(o =>
     o.UseSqlServer(config.GetConnectionString("Default"), sql => sql.UseNetTopologySuite()));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddProblemDetails();
+builder.Services.Configure<Microsoft.AspNetCore.Http.Json.JsonOptions>(o => o.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
 
@@ -21,8 +24,17 @@ builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
 builder.Services.AddAccounts(config);
 builder.Services.AddScoped<ICarrierService, CarrierService>();
 builder.Services.AddScoped<IShipperService, ShipperService>();
+builder.Services.AddScoped<VerificationService>();
+builder.Services.AddScoped<IVerificationService>(sp => sp.GetRequiredService<VerificationService>());
+builder.Services.AddScoped<IPayoutAccountService>(sp => sp.GetRequiredService<VerificationService>());
+builder.Services.AddScoped<IEligibilityService>(sp => sp.GetRequiredService<VerificationService>());
 
 // Shared
+builder.Services.Configure<FileStoreOptions>(config.GetSection("Files"));
+if (string.Equals(config["Files:Provider"], "Blob", StringComparison.OrdinalIgnoreCase))
+    builder.Services.AddSingleton<IFileStore, BlobFileStore>();
+else
+    builder.Services.AddSingleton<IFileStore, LocalFileStore>();
 builder.Services.AddScoped<IAuditLog, AuditLog>();
 builder.Services.AddScoped<ISettingsService, SettingsService>();
 // Payments
@@ -38,6 +50,8 @@ app.UseRateLimiter();
 app.MapAuth();
 app.MapStaffAuth();
 app.MapCarriers();
+app.MapVerification();
+LocalFileStore.MapEndpoint(app);
 app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
 {
     ResponseWriter = (ctx, report) => ctx.Response.WriteAsync(report.Status == Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus.Healthy ? "ok" : "unhealthy"),

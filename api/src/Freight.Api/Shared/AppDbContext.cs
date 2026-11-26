@@ -1,6 +1,7 @@
 using Freight.Api.Modules.Accounts;
 using Freight.Api.Modules.Carriers;
 using Freight.Api.Modules.Shippers;
+using Freight.Api.Modules.Verification;
 using Freight.Api.Modules.Payments;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -24,6 +25,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider c
     public DbSet<Invitation> Invitations => Set<Invitation>();
     public DbSet<ShipperOrg> ShipperOrgs => Set<ShipperOrg>();
     public DbSet<ShipperMember> ShipperMembers => Set<ShipperMember>();
+    public DbSet<Document> Documents => Set<Document>();
+    public DbSet<PayoutAccount> PayoutAccounts => Set<PayoutAccount>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
