@@ -1,0 +1,50 @@
+# Phase 1 mobile app — build decisions and review log
+
+Decisions made while building the plan (rulings), the final review's findings and what was fixed or deferred. Copied from the build ledger on 2026-11-26.
+
+- Pre-flight:
+- - T2 ApiService consumed by every later task; method names fixed in T2 per endpoint route. Ruling: later tasks add ApiService methods they need (one per endpoint) rather than T2 pre-declaring all — cost: none.
+- - T6 shares dispute form with T9 (moved to shared/dispute-form in T9). Ruling: build it in shared/ from T6 — cost: none.
+- Task 0: Ruling: "won" = bid Awarded with load AwardedPaid/InTransit/Delivered/Disputed; Completed/Refunded jobs show under "closed"; withdrawn bids never listed — cost: carriers look in Closed for finished jobs.
+- Task 0: Ruling: ApiFactory gained EnvironmentName/UseFakes hooks so a DevFakesFactory can test the Development-only fakes; DevEndpoints_NotMappedOutsideDevelopment passed immediately (guard test — endpoints didn't exist yet) — cost: none.
+- Task 0: Ruling: dev checkout "Pay" also calls IPaymentService.HandleCollectionAsync (stands in for Chapa's webhook) — cost: none.
+- Task 1: Ruling: scaffold brought Ionic 9 / Angular 22.3 / Capacitor 8 / TypeScript 6 (newer than the plan's 8/7) with Vitest (Angular unit-test builder) and Playwright already configured — used as-is; unit test command is `npm run test:unit` (plan wrote `npm test -- --run`) — cost: none.
+- Task 1: Ruling: Ge'ez font + Leaflet CSS added through angular.json styles (Sass can't @use plain .css); the "Ethiopic font variable" check moved to Task 12 e2e (computed font in a real browser) because the unit-test bundler can't load .scss as text — cost: font regression caught only by e2e.
+- Task 1: Ruling: added tigrinyaFile_onlyUsesKeysThatExistInEnglish and presentTiKey_usesTigrinya tests; production map tiles/API URL are TODO(owner) placeholders in environment.prod.ts — cost: none.
+- Task 2: Ruling: ApiService declares every endpoint now (supersedes pre-flight "add per task") — it is the shared contract and keeps later tasks consistent — cost: none.
+- Task 2: Ruling: refresh uses an interceptor-free HttpClient (HttpBackend); ApiError.reasons exposes not_eligible reasons; added unknownCode_usesApiTitle_andKeepsDetails and bidQuote test — cost: none.
+- Task 3: Ruling: Ionic 9 exports standalone components from '@ionic/angular' (no '/standalone' path) — all pages import from there — cost: none.
+- Task 3: Ruling: added codePage_resendEnabledAfter60s, phonePage_continueDisabledUntilValid, guard_allowsWhenSignedIn and AppComponent sessionEnds_returnsToSignIn; session restored via provideAppInitializer before guards run; /start temporarily shows the scaffold home until Task 4 — cost: none.
+- Task 4: Ruling: profile always offers "use the app as shipper/carrier" (not only when the user already has both), so a carrier can post a load and a shipper can start carrier setup — cost: none.
+- Task 4: Ruling: sign-out works offline (server logout best-effort) and clears per-user Preferences prefixes context./cache./payment.; the delivery outbox is deliberately kept (Task 9 decides how sign-out treats unsent proof) — cost: none.
+- Task 4: Ruling: tab areas /s (loads, post, profile) and /c (find, bids, setup, profile) use a placeholder page until their tasks; scaffold home page removed — cost: none.
+- Task 4 (smoke run): FOUND IN REAL BROWSER — app showed raw translation keys. Cause: TranslateService ↔ errorInterceptor circular dependency through the http loader (unit tests used a static loader). Fixed with test appStart_fetchesTigrinyaAndEnglishFiles (real loader + interceptors) RED→GREEN; loader uses HttpBackend, interceptor resolves TranslateService lazily, initializer waits for text. Live sign-in → start → carrier tabs verified against the real API with dev fakes.
+- Task 5: Ruling: initial-bundle budget raised from 1 MB to 1.5 MB warning / 2 MB error (raw). Ionic 9's single '@ionic/angular' entry puts every Ionic component used anywhere into main (760 kB of @ionic/core); Leaflet stays lazy. In the Android app the bundle ships in the APK (no download), so the plan's gzip ≤ 350 kB is the parse-cost proxy we keep: 210 kB now — cost if wrong: slower first paint on very low-end phones; revisit with per-component imports if Ionic offers them.
+- Task 6: Ruling: dispute form built once as shared/dispute/dispute.page (route …/:id/dispute), returns to the parent route after submit; payment return also re-checks on browser tab visibility (web/dev) besides native appUrlOpen/resume; offline verify keeps the pending entry — cost: none.
+- Task 6: Ruling: auto-release countdown uses delivery proof receivedAt + 48 h (API default; the app can't read staff settings) — cost if staff change the window: countdown text wrong (release itself is server-side).
+- Task 7: Ruling: checklist mirrors API BidEligibility per person (own ID + licence if driver; owners also business licence, trucks + registration/insurance, payout account); a pending upload outranks an older approved/expired one; PDFs via a hidden file input alongside camera/gallery; added TrucksPage tests indirectly via checklist + browser check — cost: TrucksPage has no unit test of its own.
+- Task 8: Ruling: origin = GPS / truck's last location / map point; a truck filter with GPS shares the truck's location before searching; radius is only sent once the user moves it (API default applies otherwise); eligibility is checked before placing a bid and each reason links to where it's fixed; bid sheet preselects the only fitting truck and the user themself as driver — cost: none.
+- Task 9: Ruling: outbox stores photos via Filesystem (Directory.Data) and entries in Preferences under 'outbox.' (NOT cleared on sign-out: unsent proof belongs to the job; if another user flushes it the API's 404 marks it failed, not retried) — cost: a shared phone could show a previous driver's failed item.
+- Task 9: Ruling: delivery capturedAt/GPS taken at the first photo; GPS failure → map pick; 5xx or offline → queue, other errors shown; outbox watchers registered synchronously in init (an await-first version crashed when the app shell was torn down — caught by the test run's unhandled-error check) — cost: none.
+- Task 10: Ruling: push init failures are swallowed (SMS covers critical events); notification routing by data.type, with AutoReleased/Dispute* routed by the user's current area; LoadClosed opens My bids → Closed via ?segment=; added permissionDenied and routing tests — cost: none. Not verifiable on web (needs a device + google-services.json).
+- Task 11: Ruling: Android config checks run with node:test (npm run test:android) instead of Playwright — they read files and need no browser/server — cost: none.
+- Task 11: Ruling: android:allowBackup=false so tokens (Preferences) and unsent delivery photos aren't backed up to the cloud; camera/GPS declared not required (installable on phones without them) — cost: users reinstalling lose local data (they just sign in again).
+- Task 11: APK NOT built — no Android SDK on this machine; npx cap sync android succeeded. Icon/splash generation left to owner (README).
+- Task 12: Ruling: e2e uploads carrier documents and the payout account through the API and has staff approve via the admin API (seed-admin + TOTP); the document camera UI is covered by unit tests, the delivery photo UI by e2e (file chooser) — cost: document upload screen not exercised end-to-end.
+- Task 12: Ruling: the Ge'ez font check (moved from Task 1) runs in the e2e journey (computed font-family on ion-app) — passes.
+- Task 12: FOUND+FIXED: API seed-admin password randomly lacked a symbol (≈50% rejected by Identity) and exited 0 → GeneratePassword() + non-zero exit, SeedAdminPasswordTests RED(compile)→GREEN. Deliver page swallowed an outbox save failure → error shown, offlineAndSaveFails_showsError RED→GREEN. Outbox mkdir at init (loads Filesystem web code while online).
+- Final review: opus subagent — verdict "With fixes"; one fix pass below.
+- Final: fixed load-detail refresh loop on a stale payment result — staleVerifiedPayment_doesNotTriggerEndlessRefresh RED(OOM)→GREEN, suite 139/139
+- Final: fixed refresh failure signs the user out / refresh can hang — refreshNetworkError_keepsSession, refreshServerError_keepsSession_refreshRejected_signsOut, refreshStalls_timesOut RED→GREEN, suite 139/139
+- Final: fixed expired sign-out skipped clean-up — expiredSession_clearsUserDataAndRoles RED→GREEN, suite 139/139
+- Final: fixed push never re-registered after sign-out — pushAfterSignOut_registersAgain_listenersOnce RED→GREEN, suite 139/139
+- Final: fixed outbox (flush while signed out, 401 treated as permanent, already-delivered treated as failure, failed item blocks delivery) — signedOut_doesNotFlush, unauthorized_isRetried_notFailed, alreadyDelivered_countsAsSent, notInTransitAndNotDelivered_isFailed, jobPage_failedItem_canRetryOrDiscard_andDeliverAgain RED→GREEN, suite 139/139
+- Final: fixed photo uploads cut at 20 s — multipart_notCutAt20s_butAtUploadLimit RED→GREEN, suite 139/139
+- Final: fixed "Pay now" silently doing nothing — payNow_noLocalPending_usesServerCheckoutUrl + API Verify_WhileUnpaid_ReturnsCheckoutToReopen_AfterPaid_DoesNot RED→GREEN, API 245/245
+- Final: fixed production config lacking app CORS origin / banks — Production_AllowsTheAndroidAppOrigin, MissingPayoutBanks_IsWarnedAbout RED→GREEN, API 245/245
+- Final: fixed no minWebViewVersion — capacitorConfig_requiresAWebViewTheBuildSupports RED→GREEN, android 4/4
+- Final: fixed no list when GPS fails — noGps_showsCachedLoadsWhileWaitingForMapPick RED→GREEN, suite 139/139; e2e 2/2
+- Final: minor (deferred): an extra refresh can follow one that already completed
+- Final: minor (deferred): a 4xx from payment verify keeps the pending entry until the next check
+- Final: minor (deferred): /carriers/me/bids shows bids to every carrier member, including drive-only drivers (spec wording to settle)
+- Final: minor (deferred): a few subscriptions and photo object URLs aren't released when screens close
