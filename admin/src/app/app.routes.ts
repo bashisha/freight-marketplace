@@ -1,13 +1,11 @@
 import { Routes } from '@angular/router';
 
-import { authGuard, roleGuard } from './core/guards';
+import { authGuard } from './core/guards';
 import { LoginPage } from './features/auth/login.page';
 import { SetupPage } from './features/auth/setup.page';
-import { PlaceholderPage } from './features/placeholder/placeholder.page';
 import { ShellComponent } from './shell/shell.component';
 
-const admin = [roleGuard('Admin')];
-
+/** Feature areas load on demand; Admin-only areas are guarded in admin.routes (and refused by the API regardless). */
 export const routes: Routes = [
   { path: 'login', component: LoginPage, title: 'Sign in · Freight staff' },
   { path: 'setup', component: SetupPage, title: 'Set up · Freight staff' },
@@ -20,11 +18,7 @@ export const routes: Routes = [
       { path: '', loadChildren: () => import('./features/queue/queue.routes').then((m) => m.queueRoutes) },
       { path: '', loadChildren: () => import('./features/disputes/disputes.routes').then((m) => m.disputeRoutes) },
       { path: '', loadChildren: () => import('./features/lookup/lookup.routes').then((m) => m.lookupRoutes) },
-      { path: 'account', component: PlaceholderPage, data: { title: 'My account' }, title: 'Account · Freight staff' },
-      { path: 'money', component: PlaceholderPage, canActivate: admin, data: { title: 'Money' }, title: 'Money · Freight staff' },
-      { path: 'audit', component: PlaceholderPage, canActivate: admin, data: { title: 'Audit log' }, title: 'Audit · Freight staff' },
-      { path: 'settings', component: PlaceholderPage, canActivate: admin, data: { title: 'Settings' }, title: 'Settings · Freight staff' },
-      { path: 'staff', component: PlaceholderPage, canActivate: admin, data: { title: 'Staff' }, title: 'Staff · Freight staff' },
+      { path: '', loadChildren: () => import('./features/admin/admin.routes').then((m) => m.adminRoutes) },
     ],
   },
   { path: '**', redirectTo: '' },
