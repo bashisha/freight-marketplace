@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 
 import { ApiError } from '../../core/api-error';
 import { SessionService } from '../../core/session.service';
@@ -52,7 +52,7 @@ const MESSAGES: Record<string, string> = {
 export class LoginPage {
   readonly session = inject(SessionService);
   private readonly router = inject(Router);
-  readonly email = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('email') ?? '');
+  readonly email = signal(this.session.prefillEmail());
   readonly password = signal('');
   readonly code = signal('');
   readonly error = signal<string | null>(null);

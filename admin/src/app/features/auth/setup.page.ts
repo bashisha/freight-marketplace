@@ -103,7 +103,8 @@ export class SetupPage {
     await this.run(async () => {
       await firstValueFrom(this.api.totpConfirm(this.email, this.password(), this.code().trim()));
       this.session.notice.set('Setup finished. Sign in with your email, password and a code from the app.');
-      await this.router.navigate(['/login'], { queryParams: { email: this.email } });
+      this.session.prefillEmail.set(this.email);
+      await this.router.navigate(['/login']);
     });
   }
 

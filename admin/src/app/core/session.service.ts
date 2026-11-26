@@ -36,6 +36,8 @@ export class SessionService {
   /** Shown on the sign-in page: why the person was signed out, or that setup finished. */
   readonly notice = signal<string | null>(null);
   readonly signedOut = new Subject<SignOutReason>();
+  /** Email to pre-fill on the sign-in page after setup (kept in memory, never in the URL). */
+  readonly prefillEmail = signal('');
 
   setTokens(access: string, refresh: string): void {
     this.accessToken.set(access);

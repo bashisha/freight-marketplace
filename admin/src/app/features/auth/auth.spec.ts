@@ -64,7 +64,8 @@ describe('Sign-in and setup', () => {
     expect(confirm.request.body).toEqual({ email: 'selam@example.test', password: 'A-strong-password-1!', totpCode: '123456' });
     confirm.flush(null);
     await settle(h);
-    expect(TestBed.inject(Router).url).toBe('/login?email=selam@example.test'); // email filled in for them
+    expect(TestBed.inject(Router).url).toBe('/login'); // no personal data in the URL
+    expect(h.routeNativeElement!.querySelector<HTMLInputElement>('input[name="email"]')!.value).toBe('selam@example.test');
     expect(h.routeNativeElement!.textContent).toContain('Setup finished');
   });
 
