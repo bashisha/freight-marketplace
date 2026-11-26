@@ -1,5 +1,5 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
-import { inject } from '@angular/core';
+import { inject, Injector } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { catchError, throwError, timeout, TimeoutError } from 'rxjs';
 
@@ -8,10 +8,11 @@ import { ApiError } from './api-error';
 
 /** Applies the request timeout and turns any failure into an ApiError with a user-facing message. */
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
-  const translate = inject(TranslateService);
+  // Looked up only when an error happens, so creating TranslateService never depends on this interceptor.
+  const injector = inject(Injector);
   return next(req).pipe(
     timeout(environment.requestTimeoutMs),
-    catchError((err: unknown) => throwError(() => toApiError(err, translate))),
+    catchError((err: unknown) => throwError(() => toApiError(err, injector.get(TranslateService)))),
   );
 };
 

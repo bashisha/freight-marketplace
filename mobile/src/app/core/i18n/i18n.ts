@@ -1,5 +1,6 @@
-import { EnvironmentProviders, Provider } from '@angular/core';
-import { provideTranslateService } from '@ngx-translate/core';
+import { EnvironmentProviders, inject, provideAppInitializer, Provider } from '@angular/core';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import { firstValueFrom } from 'rxjs';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 
 /** Tigrinya is the app's language; anything not yet translated shows in English. */
@@ -16,7 +17,12 @@ export function provideI18n(loader?: Provider): (Provider | EnvironmentProviders
     provideTranslateService({
       lang: APP_LANG,
       fallbackLang: FALLBACK_LANG,
-      loader: loader ?? provideTranslateHttpLoader({ prefix: './assets/i18n/', suffix: '.json' }),
+      // The files ship inside the app, so load them directly rather than through the API interceptors
+      // (which themselves use TranslateService: going through them is a circular dependency).
+      loader: loader ?? provideTranslateHttpLoader({ prefix: './assets/i18n/', suffix: '.json', useHttpBackend: true }),
     }),
+    // Load the text before the first screen renders, so users never see raw keys. A failure here must not
+    // stop the app from starting.
+    provideAppInitializer(() => firstValueFrom(inject(TranslateService).use(APP_LANG)).catch(() => undefined)),
   ];
 }

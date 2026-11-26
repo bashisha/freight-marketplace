@@ -1,3 +1,4 @@
+import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TranslateLoader, TranslateService, TranslationObject } from '@ngx-translate/core';
 import { firstValueFrom, Observable, of } from 'rxjs';
@@ -36,5 +37,12 @@ describe('i18n', () => {
     const translate = setup({ en: { common: { retry: 'Try again' } }, ti: { common: { retry: 'እንደገና ፈትን' } } });
     await firstValueFrom(translate.use('ti'));
     expect(translate.instant('common.retry')).toBe('እንደገና ፈትን');
+  });
+
+  it('appStart_loadsTextBeforeFirstRender_withoutCallingUse', async () => {
+    const translate = setup({ en: { common: { retry: 'Try again' } }, ti: {} });
+    // What the app does at start-up: run the initializers; no test-side use().
+    await TestBed.inject(ApplicationInitStatus).donePromise;
+    expect(translate.instant('common.retry')).toBe('Try again');
   });
 });

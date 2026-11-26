@@ -33,7 +33,7 @@ export const RESEND_AFTER_MS = 60_000;
       <ion-button fill="clear" [disabled]="!canResend()" (click)="resend()">{{ 'auth.resend' | translate }}</ion-button>
     </ion-content>
   `,
-  styles: [`.error { display: block; margin-top: 8px; } .code { letter-spacing: 0.4em; font-size: 1.4rem; }`],
+  styles: [`.error { display: block; margin-top: 8px; } .code { font-size: 1.4rem; } :host ::ng-deep .code input { letter-spacing: 0.4em; }`],
 })
 export class CodePage implements OnDestroy {
   private readonly api = inject(ApiService);
