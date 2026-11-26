@@ -48,7 +48,7 @@ public static class AccountsModule
                         return (notBefore is null || notBefore <= now + p.ClockSkew) && expires is not null && expires > now - p.ClockSkew;
                     },
                 };
-                o.Events = new JwtBearerEvents { OnTokenValidated = StaffTokenCheck.ValidateAsync };
+                o.Events = new JwtBearerEvents { OnTokenValidated = StaffTokenCheck.ValidateAsync, OnChallenge = StaffTokenCheck.ChallengeAsync };
             });
         services.AddAuthorizationBuilder()
             .AddPolicy(StaffAuthEndpoints.StaffPolicy, p => p.RequireRole(Roles.Admin, Roles.Support))

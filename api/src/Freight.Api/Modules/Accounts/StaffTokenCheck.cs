@@ -33,4 +33,14 @@ public static class StaffTokenCheck
         foreach (var c in roleClaims) identity.RemoveClaim(c);
         foreach (var r in roles) identity.AddClaim(new Claim("role", r!));
     }
+
+    /// <summary>Tells the admin app the account was disabled (not just an expired token), so it can say so.</summary>
+    public static async Task ChallengeAsync(JwtBearerChallengeContext ctx)
+    {
+        if (ctx.AuthenticateFailure?.Message != "staff_access_revoked") return;
+        ctx.HandleResponse();
+        ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        await ctx.Response.WriteAsJsonAsync(new { status = 401, code = "staff_access_revoked", title = "Your staff account was disabled." },
+            options: null, contentType: "application/problem+json");
+    }
 }

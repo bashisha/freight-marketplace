@@ -121,7 +121,9 @@ public class StaffManagementTests(ApiFactory factory) : IClassFixture<ApiFactory
         var (support, supportUser) = await SignInAsync(Roles.Support);
         Assert.Equal(HttpStatusCode.OK, (await support.GetAsync("/admin/verification/queue")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"/admin/staff/{supportUser.Id}/disable", null)).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await support.GetAsync("/admin/verification/queue")).StatusCode);
+        var refused = await support.GetAsync("/admin/verification/queue");
+        Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
+        Assert.Contains("staff_access_revoked", await refused.Content.ReadAsStringAsync()); // the app says "disabled", not "expired"
         var login = await LoginRawAsync(supportUser.Email, supportUser.Password, Totp.Code(supportUser.TotpKey!, factory.Clock.GetUtcNow()));
         Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
         Assert.Equal(1, await AuditCountAsync("staff.disable", supportUser.Id));
