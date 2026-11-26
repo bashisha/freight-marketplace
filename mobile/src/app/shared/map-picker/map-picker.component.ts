@@ -28,6 +28,7 @@ export class MapPickerComponent implements AfterViewInit, OnDestroy {
   private map?: L.Map;
   private marker?: L.Marker;
   private extraMarkers: L.Marker[] = [];
+  private resize?: ResizeObserver;
 
   readonly center = input<LatLng>(environment.defaultCenter);
   readonly value = input<LatLng | null>(null);
@@ -43,12 +44,19 @@ export class MapPickerComponent implements AfterViewInit, OnDestroy {
     if (this.value()) this.setMarker(this.value()!);
     for (const p of this.pins()) this.extraMarkers.push(L.marker([p.lat, p.lng], { opacity: 0.6, icon: pinIcon }).addTo(this.map));
     if (!this.readonly()) this.map.on('click', (e: L.LeafletMouseEvent) => this.onMapClick(e));
+    // Ionic lays the page out (and animates it in) after this runs, so Leaflet's first size reading is wrong:
+    // re-measure whenever the container's size changes.
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resize = new ResizeObserver(() => this.map?.invalidateSize());
+      this.resize.observe(this.container().nativeElement);
+    }
     if (this.pins().length > 0 && this.value()) {
       this.map.fitBounds(L.latLngBounds([start, ...this.pins()].map((p) => [p.lat, p.lng] as [number, number])), { padding: [24, 24] });
     }
   }
 
   ngOnDestroy(): void {
+    this.resize?.disconnect();
     this.map?.remove();
   }
 
