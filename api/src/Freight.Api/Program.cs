@@ -1,5 +1,7 @@
 using Freight.Api.Modules.Accounts;
 using Freight.Api.Modules.Carriers;
+using Freight.Api.Modules.Loads;
+using Freight.Api.Modules.Notifications;
 using Freight.Api.Modules.Shippers;
 using Freight.Api.Modules.Verification;
 using Freight.Api.Shared.Files;
@@ -28,6 +30,8 @@ builder.Services.AddScoped<VerificationService>();
 builder.Services.AddScoped<IVerificationService>(sp => sp.GetRequiredService<VerificationService>());
 builder.Services.AddScoped<IPayoutAccountService>(sp => sp.GetRequiredService<VerificationService>());
 builder.Services.AddScoped<IEligibilityService>(sp => sp.GetRequiredService<VerificationService>());
+builder.Services.AddScoped<ILoadService, LoadService>();
+builder.Services.AddSingleton<INotifier, NullNotifier>();
 
 // Shared
 builder.Services.Configure<FileStoreOptions>(config.GetSection("Files"));
@@ -51,6 +55,7 @@ app.MapAuth();
 app.MapStaffAuth();
 app.MapCarriers();
 app.MapVerification();
+app.MapLoads();
 LocalFileStore.MapEndpoint(app);
 app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
 {

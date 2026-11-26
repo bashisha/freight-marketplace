@@ -389,6 +389,213 @@ namespace Freight.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Freight.Api.Modules.Loads.CargoType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("CargoTypes");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("7c000000-0000-4000-8000-000000000001"),
+                            Active = true,
+                            Code = "grain",
+                            Name = "Grain"
+                        },
+                        new
+                        {
+                            Id = new Guid("7c000000-0000-4000-8000-000000000002"),
+                            Active = true,
+                            Code = "cement",
+                            Name = "Cement"
+                        },
+                        new
+                        {
+                            Id = new Guid("7c000000-0000-4000-8000-000000000003"),
+                            Active = true,
+                            Code = "building_materials",
+                            Name = "Building materials"
+                        },
+                        new
+                        {
+                            Id = new Guid("7c000000-0000-4000-8000-000000000004"),
+                            Active = true,
+                            Code = "livestock",
+                            Name = "Livestock"
+                        },
+                        new
+                        {
+                            Id = new Guid("7c000000-0000-4000-8000-000000000005"),
+                            Active = true,
+                            Code = "fuel",
+                            Name = "Fuel"
+                        },
+                        new
+                        {
+                            Id = new Guid("7c000000-0000-4000-8000-000000000006"),
+                            Active = true,
+                            Code = "household_goods",
+                            Name = "Household goods"
+                        },
+                        new
+                        {
+                            Id = new Guid("7c000000-0000-4000-8000-000000000007"),
+                            Active = true,
+                            Code = "other",
+                            Name = "Other"
+                        });
+                });
+
+            modelBuilder.Entity("Freight.Api.Modules.Loads.Load", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("AwardedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("AwardedBidId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("BidDeadline")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CargoOther")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<Guid>("CargoTypeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("DeliveredAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<double>("DistanceKm")
+                        .HasColumnType("float");
+
+                    b.Property<Point>("Dropoff")
+                        .IsRequired()
+                        .HasColumnType("geography");
+
+                    b.Property<string>("DropoffLandmark")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<decimal?>("LockedCollectionFeePercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal?>("LockedCommissionPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal?>("LockedTransferFeeFlat")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("LockedTransferFeePercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset?>("PaidAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.PrimitiveCollection<string>("PhotoKeys")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("PickedUpAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Point>("Pickup")
+                        .IsRequired()
+                        .HasColumnType("geography");
+
+                    b.Property<string>("PickupLandmark")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTimeOffset>("PickupWindowEnd")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("PickupWindowStart")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("PostedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("RequiredTruckTypeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("ShipperOrgId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<decimal?>("TargetPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("WeightTonnes")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CargoTypeId");
+
+                    b.HasIndex("RequiredTruckTypeId");
+
+                    b.HasIndex("ShipperOrgId");
+
+                    b.HasIndex("Status", "BidDeadline");
+
+                    b.ToTable("Loads");
+                });
+
             modelBuilder.Entity("Freight.Api.Modules.Payments.LedgerEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -857,6 +1064,25 @@ namespace Freight.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("TruckType");
+                });
+
+            modelBuilder.Entity("Freight.Api.Modules.Loads.Load", b =>
+                {
+                    b.HasOne("Freight.Api.Modules.Loads.CargoType", "CargoType")
+                        .WithMany()
+                        .HasForeignKey("CargoTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Freight.Api.Modules.Carriers.TruckType", "RequiredTruckType")
+                        .WithMany()
+                        .HasForeignKey("RequiredTruckTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CargoType");
+
+                    b.Navigation("RequiredTruckType");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
