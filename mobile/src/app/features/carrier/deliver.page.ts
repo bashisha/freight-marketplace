@@ -102,8 +102,13 @@ export class DeliverPage {
       await this.router.navigate(['/c/job', this.loadId], { replaceUrl: true });
     } catch (e) {
       if (e instanceof ApiError && (e.offline || e.status >= 500)) {
-        await this.outbox.enqueueDelivery(draft);
-        this.queued.set(true);
+        try {
+          await this.outbox.enqueueDelivery(draft);
+          this.queued.set(true);
+        } catch (saveError) {
+          // Never lose the driver's proof silently: say it wasn't saved, so they keep the photos and retry.
+          this.error.set(`${this.translate.instant('deliver.errors.notSaved')} (${saveError instanceof Error ? saveError.message : String(saveError)})`);
+        }
       } else {
         this.error.set(e instanceof ApiError ? e.message : String(e));
       }

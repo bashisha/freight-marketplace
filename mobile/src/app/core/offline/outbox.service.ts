@@ -42,7 +42,7 @@ export class OutboxService {
   private readonly network = inject(NetworkService);
   private readonly injector = inject(Injector);
   /** Capacitor plugins as fields so tests can replace them. */
-  files: Pick<typeof Filesystem, 'writeFile' | 'readFile' | 'deleteFile'> = Filesystem;
+  files: Pick<typeof Filesystem, 'writeFile' | 'readFile' | 'deleteFile' | 'mkdir'> = Filesystem;
   app: Pick<typeof App, 'addListener'> = App;
 
   readonly pending = signal<OutboxItem[]>([]);
@@ -60,6 +60,9 @@ export class OutboxService {
       );
       void this.app.addListener('resume', () => void this.flush()).catch(() => undefined);
       void this.network.start();
+      // Prepare storage now, while online: it creates the folder and, in a browser, loads the plugin's code
+      // (which can't be fetched later at a drop-off with no signal).
+      void this.files.mkdir({ path: 'outbox', directory: Directory.Data, recursive: true }).catch(() => undefined);
     }
     await this.load();
     await this.flush();

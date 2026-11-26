@@ -392,7 +392,8 @@
     "queued": "Saved on your phone. It will be sent automatically when you're back online.",
     "errors": {
       "photo": "Take at least one photo of the delivered cargo.",
-      "place": "Tap the map where you delivered."
+      "place": "Tap the map where you delivered.",
+      "notSaved": "No connection, and the proof couldn't be saved on the phone. Keep the photos and try again."
     }
   }
 }

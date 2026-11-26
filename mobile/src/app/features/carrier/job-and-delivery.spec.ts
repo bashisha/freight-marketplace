@@ -20,6 +20,7 @@ function memoryFiles() {
     writeFile: vi.fn(async (o: { path: string; data: string }) => { store.set(o.path, o.data); return { uri: o.path }; }),
     readFile: vi.fn(async (o: { path: string }) => ({ data: store.get(o.path)! })),
     deleteFile: vi.fn(async (o: { path: string }) => { store.delete(o.path); }),
+    mkdir: vi.fn(async () => undefined),
   };
 }
 
@@ -143,6 +144,21 @@ describe('DeliverPage', () => {
     await page.submit();
     expect(page.queued()).toBe(true);
     expect(outbox.pending().length).toBe(1);
+  });
+});
+
+describe('DeliverPage when the phone cannot save', () => {
+  it('offlineAndSaveFails_showsError', async () => {
+    const { outbox } = setup({ deliver: fail(0, 'offline') });
+    outbox.files = { ...memoryFiles(), writeFile: vi.fn().mockRejectedValue(new Error('Storage full')) } as never;
+    const fixture = TestBed.createComponent(DeliverPage);
+    const page = fixture.componentInstance;
+    page.loadId = 'L1';
+    await page.addPhoto('camera');
+    await page.submit();
+    fixture.detectChanges();
+    expect(page.queued()).toBe(false);
+    expect(page.error()).toContain('Storage full');
   });
 });
 
