@@ -63,6 +63,7 @@ builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<PaymentJobs>();
 builder.Services.AddScoped<IDeliveryService, DeliveryService>();
 builder.Services.AddScoped<ReleaseJobs>();
+builder.Services.AddScoped<IReleaseService, ReleaseService>();
 
 // Background jobs
 var jobsEnabled = config.GetValue("Jobs:Enabled", true);
@@ -110,6 +111,8 @@ if (jobsEnabled)
 {
     var scheduler = app.Services.GetRequiredService<IJobScheduler>();
     scheduler.Recurring<PaymentJobs>("expire-loads", j => j.ExpireLoadsAsync(), "*/5 * * * *");
+    scheduler.Recurring<ReleaseJobs>("retry-payouts", j => j.RetryPayoutsAsync(), "*/15 * * * *");
+    scheduler.Recurring<ReleaseJobs>("auto-release-overdue", j => j.AutoReleaseOverdueAsync(), "7 * * * *");
 }
 
 app.Run();

@@ -6,6 +6,7 @@ using Freight.Api.Modules.Loads;
 using Freight.Api.Modules.Shippers;
 using Freight.Api.Modules.Verification;
 using Freight.Api.Modules.Payments;
+using Freight.Api.Modules.Release;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Freight.Api.Shared.Audit;
@@ -35,6 +36,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider c
     public DbSet<Bid> Bids => Set<Bid>();
     public DbSet<PaymentAttempt> PaymentAttempts => Set<PaymentAttempt>();
     public DbSet<DeliveryCheckpoint> DeliveryCheckpoints => Set<DeliveryCheckpoint>();
+    public DbSet<Payout> Payouts => Set<Payout>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {

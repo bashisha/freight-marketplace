@@ -153,6 +153,15 @@ namespace Freight.Api.Modules.Delivery
                 return Results.NoContent();
             }).DisableAntiforgery();
 
+            g.MapPost("/confirm-delivery", async (Guid loadId, ICurrentUser me, ILoadService loads, IReleaseService release) =>
+            {
+                var load = await loads.RequireShipperLoadAsync(loadId, me.UserId, track: false);
+                if (load.Status != LoadStatus.Delivered && load.Status != LoadStatus.Completed)
+                    throw new DomainException("not_delivered", "The driver hasn't marked this load delivered yet.");
+                await release.ReleaseAsync(loadId, ReleaseTrigger.ShipperConfirmed, me.UserId);
+                return Results.NoContent();
+            });
+
             g.MapGet("/delivery", async (Guid loadId, ICurrentUser me, ILoadService loads, AppDbContext db, IFileStore files) =>
             {
                 var load = await db.Loads.AsNoTracking().SingleOrDefaultAsync(l => l.Id == loadId) ?? throw new NotFoundException();
