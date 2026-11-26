@@ -10,7 +10,8 @@
     "cancel": "Cancel",
     "continue": "Continue",
     "loading": "Loading…",
-    "back": "Back"
+    "back": "Back",
+    "comingSoon": "This screen is coming soon."
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -28,5 +29,32 @@
     "codeSentTo": "We sent a code to {{phone}}.",
     "codeLabel": "6-digit code",
     "resend": "Send a new code"
+  },
+  "welcome": {
+    "question": "How will you use the app?",
+    "shipper": "I have goods to move",
+    "carrier": "I own or drive a truck",
+    "invitedBy": "{{carrier}} invited you to drive for them",
+    "inviteDriver": "You'll be able to see and run their jobs.",
+    "inviteCanBid": "You'll be able to bid on loads for them and run their jobs.",
+    "accept": "Accept"
+  },
+  "profile": {
+    "title": "Profile",
+    "name": "Your name",
+    "phone": "Phone",
+    "language": "Language",
+    "saved": "Saved",
+    "useAsShipper": "Use the app as a shipper",
+    "useAsCarrier": "Use the app as a carrier",
+    "signOut": "Sign out"
+  },
+  "tabs": {
+    "myLoads": "My loads",
+    "post": "Post a load",
+    "profile": "Profile",
+    "find": "Find loads",
+    "myBids": "My bids",
+    "carrier": "My trucks"
   }
 }
