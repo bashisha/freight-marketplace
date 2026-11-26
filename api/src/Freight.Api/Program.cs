@@ -142,7 +142,7 @@ app.MapPayments();
 app.MapDelivery();
 app.MapDisputes();
 app.MapNotifications();
-app.MapGroup("/admin").RequireAuthorization(StaffAuthEndpoints.StaffPolicy).MapAdminVerification().MapAdminOps();
+app.MapGroup("/admin").RequireAuthorization(StaffAuthEndpoints.StaffPolicy).MapAdminVerification().MapAdminOps().MapAdminStaff();
 LocalFileStore.MapEndpoint(app);
 if (devFakes) Freight.Api.Dev.DevFakes.MapDevFakes(app);
 app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions

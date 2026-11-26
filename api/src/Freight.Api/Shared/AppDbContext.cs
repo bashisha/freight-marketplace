@@ -24,6 +24,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider c
     public DbSet<LedgerEntry> LedgerEntries => Set<LedgerEntry>();
     public DbSet<OtpCode> OtpCodes => Set<OtpCode>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<StaffSetupToken> StaffSetupTokens => Set<StaffSetupToken>();
     public DbSet<Carrier> Carriers => Set<Carrier>();
     public DbSet<CarrierMember> CarrierMembers => Set<CarrierMember>();
     public DbSet<TruckType> TruckTypes => Set<TruckType>();
