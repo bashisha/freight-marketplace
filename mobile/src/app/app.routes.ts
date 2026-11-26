@@ -2,7 +2,6 @@ import type { Routes } from '@angular/router';
 
 import { authGuard } from './core/auth/auth.guard';
 
-const placeholder = () => import('./shared/placeholder.page').then((m) => m.PlaceholderPage);
 const profile = () => import('./features/onboarding/profile.page').then((m) => m.ProfilePage);
 
 export const routes: Routes = [
@@ -40,8 +39,9 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./features/carrier/carrier.tabs').then((m) => m.CarrierTabs),
     children: [
-      { path: 'find', loadComponent: placeholder },
-      { path: 'bids', loadComponent: placeholder },
+      { path: 'find', loadComponent: () => import('./features/carrier/find-loads.page').then((m) => m.FindLoadsPage) },
+      { path: 'bids', loadComponent: () => import('./features/carrier/my-bids.page').then((m) => m.MyBidsPage) },
+      { path: 'load/:id', loadComponent: () => import('./features/carrier/load-for-carrier.page').then((m) => m.LoadForCarrierPage) },
       { path: 'setup', loadComponent: () => import('./features/carrier/setup.page').then((m) => m.SetupPage) },
       { path: 'trucks', loadComponent: () => import('./features/carrier/trucks.page').then((m) => m.TrucksPage) },
       { path: 'documents', loadComponent: () => import('./features/carrier/documents.page').then((m) => m.DocumentsPage) },

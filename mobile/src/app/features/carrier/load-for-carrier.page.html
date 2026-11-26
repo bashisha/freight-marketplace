@@ -1,0 +1,79 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/c/find" /></ion-buttons>
+    <ion-title>{{ 'loadDetail.title' | translate }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (load(); as l) {
+    <app-map-picker [readonly]="true" [value]="{ lat: l.pickupLat, lng: l.pickupLng }" [pins]="[{ lat: l.dropoffLat, lng: l.dropoffLng }]" />
+    <ion-list>
+      <ion-item><ion-label><p>{{ 'loadDetail.from' | translate }}</p><h3>{{ l.pickupLandmark }}</h3></ion-label></ion-item>
+      <ion-item><ion-label><p>{{ 'loadDetail.to' | translate }}</p><h3>{{ l.dropoffLandmark }}</h3></ion-label>
+        <ion-note slot="end">{{ l.distanceKm | number: '1.0-0' }} km</ion-note></ion-item>
+      <ion-item><ion-label><p>{{ 'loadDetail.cargo' | translate }}</p>
+        <h3>{{ l.cargoOther || ('cargo.' + l.cargoTypeCode | translate) }} · {{ l.weightTonnes }} t · {{ 'truck.' + l.requiredTruckTypeCode | translate }}</h3></ion-label></ion-item>
+      <ion-item><ion-label><p>{{ 'loadDetail.pickup' | translate }}</p>
+        <h3>{{ l.pickupWindowStart | date: 'EEE d MMM, HH:mm' }} – {{ l.pickupWindowEnd | date: 'HH:mm' }}</h3></ion-label></ion-item>
+      <ion-item><ion-label><p>{{ 'loadDetail.deadline' | translate }}</p><h3>{{ l.bidDeadline | date: 'EEE d MMM, HH:mm' }}</h3></ion-label></ion-item>
+      <ion-item><ion-label><p>{{ 'loadDetail.targetPrice' | translate }}</p>
+        <h3>{{ l.targetPrice !== null ? ('ETB ' + (l.targetPrice | number: '1.0-0')) : ('loadDetail.openToOffers' | translate) }}</h3></ion-label></ion-item>
+      @if (l.notes) { <ion-item><ion-label class="ion-text-wrap"><p>{{ 'loadDetail.notes' | translate }}</p>{{ l.notes }}</ion-label></ion-item> }
+    </ion-list>
+
+    @if (myBid() && !editing()) {
+      <ion-list>
+        <ion-list-header>{{ 'bidSheet.yourBid' | translate }}</ion-list-header>
+        <ion-item><ion-label><h2>ETB {{ myBid()!.amount | number: '1.0-0' }}</h2><p>{{ 'bidSheet.status.' + myBid()!.status | translate }}</p></ion-label></ion-item>
+      </ion-list>
+      @if (canBidHere() && myBid()!.status === 'Active') {
+        <ion-button expand="block" fill="outline" (click)="startEdit()">{{ 'bidSheet.edit' | translate }}</ion-button>
+        <ion-button expand="block" fill="clear" color="danger" [disabled]="busy()" (click)="withdraw()">{{ 'bidSheet.withdraw' | translate }}</ion-button>
+      }
+    } @else if (canBidHere()) {
+      <ion-list>
+        <ion-list-header>{{ 'bidSheet.title' | translate }}</ion-list-header>
+        <ion-item>
+          <ion-input type="number" inputmode="numeric" [label]="'bidSheet.amount' | translate" labelPlacement="stacked"
+            [value]="amount()" (ionInput)="onAmount($any($event).detail.value)" />
+        </ion-item>
+        @if (quote(); as q) {
+          <ion-item lines="none"><ion-label class="ion-text-wrap"><p>{{ 'bidSheet.takeHome' | translate: { amount: 'ETB ' + (q.payout | number: '1.0-0') } }}</p>
+            <p><small>{{ 'bidSheet.fees' | translate: { fees: (q.commission + q.collectionFee + q.transferFee | number: '1.0-0') } }}</small></p></ion-label></ion-item>
+        }
+        <ion-item>
+          <ion-select [label]="'bidSheet.truck' | translate" labelPlacement="stacked" [value]="truckId()" (ionChange)="truckId.set($any($event).detail.value)">
+            @for (t of trucks(); track t.id) { <ion-select-option [value]="t.id">{{ t.plateNumber }} · {{ t.capacityTonnes }} t</ion-select-option> }
+          </ion-select>
+        </ion-item>
+        @if (trucks().length === 0) { <ion-note color="warning" class="ion-padding-start">{{ 'bidSheet.noTruck' | translate }}</ion-note> }
+        <ion-item>
+          <ion-select [label]="'bidSheet.driver' | translate" labelPlacement="stacked" [value]="driverId()" (ionChange)="driverId.set($any($event).detail.value)">
+            @for (d of drivers(); track d.userId) { <ion-select-option [value]="d.userId">{{ d.displayName || d.phone }}</ion-select-option> }
+          </ion-select>
+        </ion-item>
+        <ion-item>
+          <ion-textarea [label]="'bidSheet.note' | translate" labelPlacement="stacked" maxlength="500" [autoGrow]="true"
+            [value]="note()" (ionInput)="note.set($any($event).detail.value ?? '')" />
+        </ion-item>
+      </ion-list>
+      @if (reasons().length) {
+        <ion-note color="danger" role="alert" style="display:block">{{ 'bidSheet.notYet' | translate }}</ion-note>
+        <ion-list>
+          @for (r of reasons(); track r.code) {
+            @if (r.link) {
+              <ion-item [routerLink]="r.link" [queryParams]="r.queryParams" detail><ion-label class="ion-text-wrap">{{ 'reasons.' + r.code | translate }}</ion-label></ion-item>
+            } @else {
+              <ion-item><ion-label class="ion-text-wrap">{{ 'reasons.' + r.code | translate }}</ion-label></ion-item>
+            }
+          }
+        </ion-list>
+      }
+      <ion-button expand="block" [disabled]="busy()" (click)="submit()">{{ (myBid() ? 'bidSheet.update' : 'bidSheet.place') | translate }}</ion-button>
+    } @else if (l.status === 'Open' && !roles.canBid()) {
+      <ion-note role="status">{{ 'bidSheet.noRight' | translate }}</ion-note>
+    }
+  }
+  @if (error()) { <ion-note color="danger" role="alert" style="display:block">{{ error()! | translate }}</ion-note> }
+</ion-content>

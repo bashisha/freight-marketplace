@@ -1,8 +1,8 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
-  IonButton, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonList, IonNote, IonSelect, IonSelectOption, IonTextarea,
-  IonThumbnail, IonTitle, IonToolbar,
+  IonButton, IonContent, IonHeader, IonInput, IonItem, IonList, IonNote, IonSelect, IonSelectOption, IonTextarea, IonTitle,
+  IonToolbar,
 } from '@ionic/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
@@ -30,8 +30,8 @@ export const MAX_LOAD_PHOTOS = 10;
   selector: 'app-post-load',
   standalone: true,
   imports: [
-    IonHeader, IonToolbar, IonTitle, IonContent, IonList, IonItem, IonLabel, IonInput, IonTextarea, IonSelect, IonSelectOption,
-    IonButton, IonNote, IonThumbnail, TranslatePipe, MapPickerComponent,
+    IonHeader, IonToolbar, IonTitle, IonContent, IonList, IonItem, IonInput, IonTextarea, IonSelect, IonSelectOption,
+    IonButton, IonNote, TranslatePipe, MapPickerComponent,
   ],
   templateUrl: './post-load.page.html',
   styles: [`.err { color: var(--ion-color-danger); font-size: 0.85rem; padding: 4px 16px; display: block; }

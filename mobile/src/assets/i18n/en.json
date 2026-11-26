@@ -11,7 +11,6 @@
     "continue": "Continue",
     "loading": "Loading…",
     "back": "Back",
-    "comingSoon": "This screen is coming soon.",
     "yes": "Yes",
     "no": "No"
   },
@@ -39,7 +38,12 @@
     "file_invalid": "Use a JPEG, PNG or PDF up to 10 MB.",
     "bank_code_required": "Choose the bank.",
     "account_number_invalid": "Enter the bank account number.",
-    "cannot_remove_owner": "The owner can't be removed."
+    "cannot_remove_owner": "The owner can't be removed.",
+    "bidding_closed": "Bidding on this load has closed.",
+    "bid_too_low": "After fees you would receive nothing. Raise your bid.",
+    "bid_invalid": "Enter a bid above zero.",
+    "bid_conflict": "Someone in your carrier just bid on this load. Refresh and try again.",
+    "no_location": "Share your location or pick a place on the map."
   },
   "auth": {
     "title": "Sign in",
@@ -304,5 +308,65 @@
       "details": "Enter the account number and name.",
       "code": "Enter the 6-digit code we sent you."
     }
+  },
+  "find": {
+    "nearMe": "Near me",
+    "nearTruck": "Near my truck",
+    "onMap": "On the map",
+    "truck": "Truck",
+    "anyTruck": "Any truck",
+    "radius": "Within {{km}} km",
+    "sort": "Sort",
+    "sortDistance": "Nearest",
+    "sortPickup": "Soonest pickup",
+    "sortPrice": "Highest price",
+    "noGps": "We couldn't get your location. Tap the map to search from a place.",
+    "pickHelp": "Tap the map to search from that place.",
+    "none": "No open loads nearby right now. Try a wider radius.",
+    "closes": "bidding closes {{time}}",
+    "yourBid": "Your bid ETB {{amount}}"
+  },
+  "bidSheet": {
+    "title": "Your bid",
+    "yourBid": "Your bid",
+    "amount": "Your price (ETB)",
+    "takeHome": "You receive {{amount}} after fees.",
+    "fees": "Fees: ETB {{fees}}",
+    "truck": "Truck",
+    "driver": "Driver",
+    "note": "Note for the shipper (optional)",
+    "place": "Place bid",
+    "update": "Update bid",
+    "edit": "Change bid",
+    "withdraw": "Withdraw bid",
+    "noTruck": "None of your trucks fits this load (type or capacity).",
+    "notYet": "You can't bid on this load yet:",
+    "noRight": "Only the owner, or drivers the owner allows, can bid.",
+    "incomplete": "Enter a price and choose a truck and driver.",
+    "status": {
+      "Active": "Waiting for the shipper",
+      "Awarded": "You won this load",
+      "Lost": "Another bid was chosen",
+      "Withdrawn": "Withdrawn"
+    }
+  },
+  "reasons": {
+    "owner_not_verified": "The owner's ID (or business licence) isn't approved yet.",
+    "placer_cannot_bid": "You aren't allowed to bid for this carrier.",
+    "driver_not_member": "That driver isn't in your carrier.",
+    "driver_license_missing_or_expired": "Upload the driver's licence (it's missing, waiting or expired).",
+    "driver_id_missing": "Upload the driver's ID.",
+    "truck_not_in_carrier": "That truck isn't in your carrier.",
+    "truck_registration_missing": "Upload this truck's registration.",
+    "truck_insurance_missing_or_expired": "Upload this truck's insurance (it's missing, waiting or expired).",
+    "truck_type_mismatch": "This load needs a different type of truck.",
+    "capacity_insufficient": "This truck can't carry this weight.",
+    "user_suspended": "This account is suspended. Contact support."
+  },
+  "myBids": {
+    "active": "Active",
+    "won": "Won",
+    "closed": "Closed",
+    "none": "Nothing here yet."
   }
 }

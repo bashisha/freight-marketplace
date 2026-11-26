@@ -38,3 +38,14 @@
 
 /* Comfortable touch targets on small phones. */
 ion-button, ion-item[button] { min-height: 44px; }
+
+/* Segment labels (e.g. Near me / Near my truck / On the map) must fit narrow phones and longer Tigrinya text. */
+ion-segment-button {
+  text-transform: none;
+  font-size: 0.85rem;
+  min-width: 0;
+}
+ion-segment-button ion-label {
+  white-space: normal;
+  line-height: 1.2;
+}

@@ -1,0 +1,69 @@
+<ion-header>
+  <ion-toolbar><ion-title>{{ 'tabs.find' | translate }}</ion-title></ion-toolbar>
+  <ion-toolbar>
+    <ion-segment [value]="origin()" (ionChange)="setOrigin($any($event).detail.value)">
+      <ion-segment-button value="gps"><ion-label>{{ 'find.nearMe' | translate }}</ion-label></ion-segment-button>
+      <ion-segment-button value="truck"><ion-label>{{ 'find.nearTruck' | translate }}</ion-label></ion-segment-button>
+      <ion-segment-button value="map"><ion-label>{{ 'find.onMap' | translate }}</ion-label></ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="search().then(() => $any($event).target.complete())"><ion-refresher-content /></ion-refresher>
+  <ion-list>
+    <ion-item>
+      <ion-select [label]="'find.truck' | translate" [value]="truckId()" (ionChange)="truckId.set($any($event).detail.value); search()">
+        <ion-select-option [value]="null">{{ 'find.anyTruck' | translate }}</ion-select-option>
+        @for (t of roles.carrier()?.trucks ?? []; track t.id) {
+          <ion-select-option [value]="t.id">{{ t.plateNumber }} · {{ 'truck.' + t.truckTypeCode | translate }}</ion-select-option>
+        }
+      </ion-select>
+    </ion-item>
+    <ion-item>
+      <ion-label>{{ 'find.radius' | translate: { km: radiusKm() } }}</ion-label>
+    </ion-item>
+    <ion-item>
+      <ion-range [min]="10" [max]="200" [step]="10" [value]="radiusKm()" (ionChange)="setRadius($any($event).detail.value)"
+        [attr.aria-label]="'find.radius' | translate: { km: radiusKm() }" />
+    </ion-item>
+    <ion-item>
+      <ion-select [label]="'find.sort' | translate" [value]="sort()" (ionChange)="sort.set($any($event).detail.value); search()">
+        <ion-select-option value="distance">{{ 'find.sortDistance' | translate }}</ion-select-option>
+        <ion-select-option value="pickup">{{ 'find.sortPickup' | translate }}</ion-select-option>
+        <ion-select-option value="price">{{ 'find.sortPrice' | translate }}</ion-select-option>
+      </ion-select>
+    </ion-item>
+  </ion-list>
+
+  @if (needsMapPick()) {
+    <div class="ion-padding">
+      <p>{{ (origin() === 'gps' ? 'find.noGps' : 'find.pickHelp') | translate }}</p>
+      <app-map-picker [value]="mapPoint()" (picked)="pickPoint($event)" />
+    </div>
+  }
+
+  @if (offline()) {
+    <ion-note color="warning" class="ion-padding" style="display:block" role="status">
+      {{ 'common.offline' | translate }} {{ 'common.lastUpdated' | translate: { time: (lastUpdated() | date: 'HH:mm') } }}
+    </ion-note>
+  }
+  @if (error()) { <ion-note color="danger" class="ion-padding" style="display:block" role="alert">{{ error() }}</ion-note> }
+  @if (!loading() && !needsMapPick() && !error() && items().length === 0) { <p class="ion-padding">{{ 'find.none' | translate }}</p> }
+
+  @for (i of items(); track i.loadId) {
+    <ion-card [routerLink]="['/c/load', i.loadId]" button>
+      <ion-card-header>
+        <ion-card-subtitle>{{ i.distanceToPickupKm | number: '1.0-0' }} km · {{ 'find.closes' | translate: { time: (i.bidDeadline | date: 'EEE d MMM, HH:mm') } }}</ion-card-subtitle>
+        <ion-card-title>{{ i.pickupLandmark }} → {{ i.dropoffLandmark }}</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <p>{{ i.cargoOther || ('cargo.' + i.cargo | translate) }} · {{ i.weightTonnes }} t · {{ 'truck.' + i.requiredTruckType | translate }}</p>
+        <p>{{ 'loadDetail.pickup' | translate }}: {{ i.pickupWindowStart | date: 'EEE d MMM, HH:mm' }}</p>
+        <p><strong>{{ i.targetPrice !== null ? 'ETB ' + (i.targetPrice | number: '1.0-0') : ('loadDetail.openToOffers' | translate) }}</strong>
+          @if (i.myBidAmount !== null) { <ion-badge color="tertiary">{{ 'find.yourBid' | translate: { amount: (i.myBidAmount | number: '1.0-0') } }}</ion-badge> }
+        </p>
+      </ion-card-content>
+    </ion-card>
+  }
+</ion-content>
