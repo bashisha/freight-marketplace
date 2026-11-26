@@ -139,6 +139,20 @@ public static class AdminOpsEndpoints
                 .PageAsync(http, page, pageSize));
         });
 
+        admin.MapGet("/disputes/unfinished", async (IDisputeService disputes, AppDbContext db) =>
+            Results.Ok(await (from d in disputes.Unfinished().AsNoTracking()
+                              join l in db.Loads on d.LoadId equals l.Id
+                              orderby d.ResolvedAt
+                              select new { d.Id, d.LoadId, outcome = d.Outcome.ToString(), loadStatus = l.Status.ToString(), d.ResolvedAt, d.ResolutionNote, d.MoneyFinishedAt })
+                .ToListAsync()))
+            .RequireAuthorization(StaffAuthEndpoints.AdminPolicy);
+
+        admin.MapPost("/disputes/{id:guid}/finish", async (Guid id, ICurrentUser me, IDisputeService disputes) =>
+        {
+            await disputes.FinishMoneyAsync(id, me.UserId);
+            return Results.NoContent();
+        }).RequireAuthorization(StaffAuthEndpoints.AdminPolicy);
+
         admin.MapPost("/disputes/{id:guid}/resolve", async (Guid id, ResolveDisputeRequest req, ICurrentUser me, IDisputeService disputes) =>
         {
             await disputes.ResolveAsync(id, req.Outcome, req.Note, me.UserId);

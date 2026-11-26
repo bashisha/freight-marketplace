@@ -75,6 +75,11 @@ public class TokenService(AppDbContext db, IOptions<JwtOptions> options, TimePro
         var now = clock.GetUtcNow();
         var token = await db.RefreshTokens.SingleOrDefaultAsync(t => t.TokenHash == Hash(refreshToken ?? ""));
         if (token is null) throw Invalid();
+        if (await db.Users.AnyAsync(u => u.Id == token.UserId && u.AccessBlocked))
+        {
+            await RevokeFamilyAsync(token.FamilyId);
+            throw new DomainException("access_revoked", "This account was disabled. Contact support.", StatusCodes.Status401Unauthorized);
+        }
         if (token.UsedAt is not null || token.RevokedAt is not null)
         {
             // Reuse of a spent token means it may have been stolen: kill the whole sign-in.

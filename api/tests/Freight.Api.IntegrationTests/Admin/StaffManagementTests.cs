@@ -168,9 +168,9 @@ public class StaffManagementTests(ApiFactory factory) : IClassFixture<ApiFactory
         var res = await admin.PostAsync($"/admin/staff/{user.Id}/reset-2fa", null);
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         Assert.Contains("#", (await res.Content.ReadFromJsonAsync<Created>())!.SetupUrl);
+        // The reset also removes the password: only the new setup link can set one (see AdminReviewFixTests).
         var login = await LoginRawAsync(user.Email, user.Password, Totp.Code(user.TotpKey!, factory.Clock.GetUtcNow()));
-        Assert.Equal(HttpStatusCode.Forbidden, login.StatusCode);
-        Assert.Contains("totp_setup_required", await login.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
         Assert.Equal(1, await AuditCountAsync("staff.reset_2fa", user.Id));
     }
 

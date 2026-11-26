@@ -92,6 +92,8 @@ public static class AdminStaffEndpoints
             var user = await StaffAsync(users, id);
             Check(await users.SetTwoFactorEnabledAsync(user, false));
             Check(await users.ResetAuthenticatorKeyAsync(user));
+            // A phished or stolen password must not be able to enrol a new authenticator before the owner does.
+            if (await users.HasPasswordAsync(user)) Check(await users.RemovePasswordAsync(user));
             await tokens.RevokeAllForUserAsync(id);
             var url = await NewSetupLinkAsync(db, config, id, clock.GetUtcNow());
             await audit.RecordAsync(me.UserId, "staff.reset_2fa", "User", id);

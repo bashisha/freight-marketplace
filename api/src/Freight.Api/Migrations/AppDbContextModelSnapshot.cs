@@ -549,6 +549,12 @@ namespace Freight.Api.Migrations
                     b.Property<Guid>("LoadId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTimeOffset?>("MoneyFinishedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("MoneyFinishedBy")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("OpenedByUserId")
                         .HasColumnType("uniqueidentifier");
 

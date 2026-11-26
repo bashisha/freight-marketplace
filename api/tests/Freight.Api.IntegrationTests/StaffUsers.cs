@@ -15,7 +15,7 @@ public static class StaffUsers
         using var scope = f.Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
         var email = $"staff-{Guid.NewGuid():N}@example.test";
-        var password = "Staff-Password-" + Guid.NewGuid().ToString("N")[..8];
+        var password = "Staff-Password-1!" + Guid.NewGuid().ToString("N")[..8]; // always a digit and a symbol
         var user = new AppUser { UserName = email, Email = email, EmailConfirmed = true };
         Check(await users.CreateAsync(user, password));
         Check(await users.AddToRoleAsync(user, role));

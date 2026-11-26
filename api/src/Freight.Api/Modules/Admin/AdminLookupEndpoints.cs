@@ -24,7 +24,7 @@ public static class AdminLookupEndpoints
         {
             var dispute = await db.Disputes.AsNoTracking().SingleOrDefaultAsync(d => d.Id == id) ?? throw new NotFoundException();
             var load = await db.Loads.AsNoTracking().Include(l => l.CargoType).Include(l => l.RequiredTruckType).SingleAsync(l => l.Id == dispute.LoadId);
-            var checkpoints = await db.DeliveryCheckpoints.AsNoTracking().Where(c => c.LoadId == load.Id).OrderBy(c => c.CreatedAt)
+            var checkpoints = await db.DeliveryCheckpoints.AsNoTracking().Where(c => c.LoadId == load.Id).OrderBy(c => c.CreatedAt).ThenBy(c => c.Kind == CheckpointKind.Pickup ? 0 : 1)
                 .Select(c => new { kind = c.Kind.ToString(), lat = c.Location.Y, lng = c.Location.X, c.CapturedAt, photoCount = c.PhotoKeys.Count })
                 .ToListAsync();
             var dropoffMeters = await db.DeliveryCheckpoints.Where(c => c.LoadId == load.Id && c.Kind == CheckpointKind.Delivery)
