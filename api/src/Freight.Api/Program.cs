@@ -2,6 +2,7 @@ using Freight.Api.Modules.Accounts;
 using Freight.Api.Modules.Bids;
 using Freight.Api.Modules.Carriers;
 using Freight.Api.Modules.Delivery;
+using Freight.Api.Modules.Disputes;
 using Freight.Api.Modules.Release;
 using Freight.Api.Modules.Loads;
 using Freight.Api.Modules.Notifications;
@@ -64,6 +65,8 @@ builder.Services.AddScoped<PaymentJobs>();
 builder.Services.AddScoped<IDeliveryService, DeliveryService>();
 builder.Services.AddScoped<ReleaseJobs>();
 builder.Services.AddScoped<IReleaseService, ReleaseService>();
+builder.Services.AddScoped<IRefundService, RefundService>();
+builder.Services.AddScoped<IDisputeService, DisputeService>();
 
 // Background jobs
 var jobsEnabled = config.GetValue("Jobs:Enabled", true);
@@ -93,6 +96,7 @@ app.MapLoads();
 app.MapBids();
 app.MapPayments();
 app.MapDelivery();
+app.MapDisputes();
 LocalFileStore.MapEndpoint(app);
 app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
 {

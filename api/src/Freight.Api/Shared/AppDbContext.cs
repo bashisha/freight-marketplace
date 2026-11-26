@@ -2,6 +2,7 @@ using Freight.Api.Modules.Accounts;
 using Freight.Api.Modules.Bids;
 using Freight.Api.Modules.Carriers;
 using Freight.Api.Modules.Delivery;
+using Freight.Api.Modules.Disputes;
 using Freight.Api.Modules.Loads;
 using Freight.Api.Modules.Shippers;
 using Freight.Api.Modules.Verification;
@@ -37,6 +38,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider c
     public DbSet<PaymentAttempt> PaymentAttempts => Set<PaymentAttempt>();
     public DbSet<DeliveryCheckpoint> DeliveryCheckpoints => Set<DeliveryCheckpoint>();
     public DbSet<Payout> Payouts => Set<Payout>();
+    public DbSet<Refund> Refunds => Set<Refund>();
+    public DbSet<Dispute> Disputes => Set<Dispute>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
