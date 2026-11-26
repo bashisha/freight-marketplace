@@ -79,7 +79,7 @@ public static class AdminOpsEndpoints
             await audit.RecordAsync(me.UserId, "payout.retry", nameof(Payout), id);
             await release.SendPayoutAsync(id);
             return Results.NoContent();
-        });
+        }).RequireAuthorization(StaffAuthEndpoints.AdminPolicy);
 
         admin.MapGet("/refunds", async (string? status, AppDbContext db) =>
         {
@@ -93,11 +93,11 @@ public static class AdminOpsEndpoints
         {
             await refunds.MarkManualDoneAsync(id, req.Note ?? "", me.UserId);
             return Results.NoContent();
-        });
+        }).RequireAuthorization(StaffAuthEndpoints.AdminPolicy);
 
         admin.MapGet("/payments/orphaned", async (AppDbContext db) =>
             Results.Ok(await db.AuditEntries.AsNoTracking().Where(a => a.Action == "payment.orphaned" || a.Action == "payment.amount_mismatch")
-                .OrderByDescending(a => a.CreatedAt).Take(200).Select(a => new { a.Action, loadId = a.EntityId, a.DetailsJson, a.CreatedAt }).ToListAsync()));
+                .OrderByDescending(a => a.CreatedAt).Take(200).Select(a => new { a.Action, loadId = a.EntityId, a.DetailsJson, a.CreatedAt }).ToListAsync())).RequireAuthorization(StaffAuthEndpoints.AdminPolicy);
 
         admin.MapGet("/disputes", async (string? status, AppDbContext db) =>
         {

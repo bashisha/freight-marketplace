@@ -101,7 +101,7 @@ public static class AdminVerificationEndpoints
             await tokens.RevokeAllForUserAsync(id);
             await audit.RecordAsync(me.UserId, "user.suspend", "User", id, new { req.Reason });
             return Results.NoContent();
-        });
+        }).RequireAuthorization(StaffAuthEndpoints.AdminPolicy);
 
         admin.MapPost("/users/{id:guid}/unsuspend", async (Guid id, ICurrentUser me, AppDbContext db, IAuditLog audit) =>
         {
@@ -110,7 +110,7 @@ public static class AdminVerificationEndpoints
             await db.SaveChangesAsync();
             await audit.RecordAsync(me.UserId, "user.unsuspend", "User", id);
             return Results.NoContent();
-        });
+        }).RequireAuthorization(StaffAuthEndpoints.AdminPolicy);
 
         return admin;
     }
