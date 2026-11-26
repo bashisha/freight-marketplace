@@ -6,6 +6,9 @@ using Freight.Api.Modules.Notifications;
 using Freight.Api.Modules.Shippers;
 using Freight.Api.Modules.Verification;
 using Freight.Api.Shared.Files;
+using Freight.Api.Shared.Jobs;
+using Hangfire;
+using Microsoft.Extensions.Options;
 using Freight.Api.Modules.Payments;
 using Freight.Api.Shared;
 using Freight.Api.Shared.Audit;
@@ -51,6 +54,24 @@ builder.Services.AddScoped<IAuditLog, AuditLog>();
 builder.Services.AddScoped<ISettingsService, SettingsService>();
 // Payments
 builder.Services.AddScoped<ILedger, Ledger>();
+builder.Services.Configure<ChapaOptions>(config.GetSection("Chapa"));
+builder.Services.AddHttpClient<IEscrowProvider, ChapaEscrowProvider>((sp, http) =>
+    http.BaseAddress = new Uri(sp.GetRequiredService<IOptions<ChapaOptions>>().Value.BaseUrl));
+builder.Services.AddScoped<IPaymentService, PaymentService>();
+builder.Services.AddScoped<PaymentJobs>();
+
+// Background jobs
+var jobsEnabled = config.GetValue("Jobs:Enabled", true);
+if (jobsEnabled)
+{
+    builder.Services.AddHangfire(h => h.UseSqlServerStorage(config.GetConnectionString("Default")));
+    builder.Services.AddHangfireServer();
+    builder.Services.AddSingleton<IJobScheduler, HangfireJobScheduler>();
+}
+else
+{
+    builder.Services.AddSingleton<IJobScheduler, DisabledJobScheduler>();
+}
 
 var app = builder.Build();
 
@@ -65,6 +86,7 @@ app.MapCarriers();
 app.MapVerification();
 app.MapLoads();
 app.MapBids();
+app.MapPayments();
 LocalFileStore.MapEndpoint(app);
 app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
 {
@@ -78,6 +100,12 @@ if (config.GetValue("Database:MigrateOnStartup", false))
 }
 
 if (await SeedAdminCommand.TryRunAsync(app, args)) return;
+
+if (jobsEnabled)
+{
+    var scheduler = app.Services.GetRequiredService<IJobScheduler>();
+    scheduler.Recurring<PaymentJobs>("expire-loads", j => j.ExpireLoadsAsync(), "*/5 * * * *");
+}
 
 app.Run();
 

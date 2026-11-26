@@ -17,6 +17,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     private readonly string _dbName = $"freight_test_{Guid.NewGuid():N}";
     public FakeSmsSender Sms { get; } = new();
     public InMemoryFileStore Files { get; } = new();
+    public FakeEscrowProvider Escrow { get; } = new();
+    public FakeJobScheduler Jobs { get; } = new();
     public FakeTimeProvider Clock { get; }= new(new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero));
 
     public string ConnectionString =>
@@ -25,16 +27,18 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        builder.ConfigureAppConfiguration((_, cfg) => cfg.AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["ConnectionStrings:Default"] = ConnectionString,
-            ["Jobs:Enabled"] = "false",
-            ["Database:MigrateOnStartup"] = "false",
-            ["Jwt:Issuer"] = "freight-test",
-            ["Jwt:Audience"] = "freight-test",
-            ["Jwt:SigningKey"] = "test-signing-key-that-is-long-enough-for-hs256-0123456789",
-            ["RateLimit:AuthPerMinute"] = "100000",
-        }));
+        // UseSetting applies before Program reads configuration, unlike ConfigureAppConfiguration under minimal hosting.
+        foreach (var (key, value) in new Dictionary<string, string>
+                 {
+                     ["ConnectionStrings:Default"] = ConnectionString,
+                     ["Jobs:Enabled"] = "false",
+                     ["Database:MigrateOnStartup"] = "false",
+                     ["Jwt:Issuer"] = "freight-test",
+                     ["Jwt:Audience"] = "freight-test",
+                     ["Jwt:SigningKey"] = "test-signing-key-that-is-long-enough-for-hs256-0123456789",
+                     ["RateLimit:AuthPerMinute"] = "100000",
+                 })
+            builder.UseSetting(key, value);
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<TimeProvider>();
@@ -43,6 +47,10 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<ISmsSender>(Sms);
             services.RemoveAll<Freight.Api.Shared.Files.IFileStore>();
             services.AddSingleton<Freight.Api.Shared.Files.IFileStore>(Files);
+            services.RemoveAll<Freight.Api.Modules.Payments.IEscrowProvider>();
+            services.AddSingleton<Freight.Api.Modules.Payments.IEscrowProvider>(Escrow);
+            services.RemoveAll<Freight.Api.Shared.Jobs.IJobScheduler>();
+            services.AddSingleton<Freight.Api.Shared.Jobs.IJobScheduler>(Jobs);
             ConfigureTestServices(services);
         });
     }

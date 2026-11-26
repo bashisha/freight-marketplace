@@ -23,6 +23,8 @@ public class LedgerEntryConfig : IEntityTypeConfiguration<LedgerEntry>
         b.Property(x => x.Type).HasConversion<string>().HasMaxLength(30);
         b.Property(x => x.ExternalRef).HasMaxLength(200);
         b.HasIndex(x => x.LoadId);
+        // The same external transaction can't be recorded twice for the same purpose (duplicate webhooks, retries).
+        b.HasIndex(x => new { x.LoadId, x.Type, x.ExternalRef }).IsUnique().HasFilter("[ExternalRef] IS NOT NULL");
     }
 }
 

@@ -32,6 +32,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider c
     public DbSet<CargoType> CargoTypes => Set<CargoType>();
     public DbSet<Load> Loads => Set<Load>();
     public DbSet<Bid> Bids => Set<Bid>();
+    public DbSet<PaymentAttempt> PaymentAttempts => Set<PaymentAttempt>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
