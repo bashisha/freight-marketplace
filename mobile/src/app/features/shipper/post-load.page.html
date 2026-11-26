@@ -1,0 +1,118 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>{{ 'postLoad.title' | translate }} ({{ step() + 1 }}/4)</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @switch (step()) {
+    @case (0) {
+      <h3>{{ 'postLoad.pickupTitle' | translate }}</h3>
+      <p>{{ 'postLoad.pinHelp' | translate }}</p>
+      <app-map-picker [value]="form().pickup" (picked)="setPin('pickup', $event)" />
+      @if (errors().pickup) { <span class="err">{{ errors().pickup! | translate }}</span> }
+      <ion-list>
+        <ion-item>
+          <ion-textarea [label]="'postLoad.landmark' | translate" labelPlacement="stacked" [autoGrow]="true" maxlength="300"
+            [placeholder]="'postLoad.landmarkHint' | translate"
+            [value]="form().pickupLandmark" (ionInput)="patch({ pickupLandmark: $any($event).detail.value ?? '' })" />
+        </ion-item>
+        @if (errors().pickupLandmark) { <span class="err">{{ errors().pickupLandmark! | translate }}</span> }
+      </ion-list>
+    }
+    @case (1) {
+      <h3>{{ 'postLoad.dropoffTitle' | translate }}</h3>
+      <p>{{ 'postLoad.pinHelp' | translate }}</p>
+      <app-map-picker [value]="form().dropoff" [pins]="form().pickup ? [form().pickup!] : []" (picked)="setPin('dropoff', $event)" />
+      @if (errors().dropoff) { <span class="err">{{ errors().dropoff! | translate }}</span> }
+      <ion-list>
+        <ion-item>
+          <ion-textarea [label]="'postLoad.landmark' | translate" labelPlacement="stacked" [autoGrow]="true" maxlength="300"
+            [placeholder]="'postLoad.landmarkHint' | translate"
+            [value]="form().dropoffLandmark" (ionInput)="patch({ dropoffLandmark: $any($event).detail.value ?? '' })" />
+        </ion-item>
+        @if (errors().dropoffLandmark) { <span class="err">{{ errors().dropoffLandmark! | translate }}</span> }
+      </ion-list>
+    }
+    @case (2) {
+      <h3>{{ 'postLoad.cargoTitle' | translate }}</h3>
+      <ion-list>
+        <ion-item>
+          <ion-select [label]="'postLoad.cargoType' | translate" labelPlacement="stacked" interface="action-sheet"
+            [value]="form().cargoTypeCode" (ionChange)="patch({ cargoTypeCode: $any($event).detail.value })">
+            @for (c of cargoTypes(); track c.code) { <ion-select-option [value]="c.code">{{ 'cargo.' + c.code | translate }}</ion-select-option> }
+          </ion-select>
+        </ion-item>
+        @if (errors().cargoTypeCode) { <span class="err">{{ errors().cargoTypeCode! | translate }}</span> }
+        @if (form().cargoTypeCode === 'other') {
+          <ion-item>
+            <ion-input [label]="'postLoad.cargoOther' | translate" labelPlacement="stacked" maxlength="120"
+              [value]="form().cargoOther" (ionInput)="patch({ cargoOther: $any($event).detail.value ?? '' })" />
+          </ion-item>
+          @if (errors().cargoOther) { <span class="err">{{ errors().cargoOther! | translate }}</span> }
+        }
+        <ion-item>
+          <ion-input type="number" inputmode="decimal" [label]="'postLoad.weight' | translate" labelPlacement="stacked"
+            [value]="form().weightTonnes" (ionInput)="setNumber('weightTonnes', $any($event).detail.value)" />
+        </ion-item>
+        @if (errors().weightTonnes) { <span class="err">{{ errors().weightTonnes! | translate }}</span> }
+        <ion-item>
+          <ion-select [label]="'postLoad.truckType' | translate" labelPlacement="stacked" interface="action-sheet"
+            [value]="form().requiredTruckTypeCode" (ionChange)="patch({ requiredTruckTypeCode: $any($event).detail.value })">
+            @for (t of truckTypes(); track t.code) { <ion-select-option [value]="t.code">{{ 'truck.' + t.code | translate }}</ion-select-option> }
+          </ion-select>
+        </ion-item>
+        @if (errors().requiredTruckTypeCode) { <span class="err">{{ errors().requiredTruckTypeCode! | translate }}</span> }
+      </ion-list>
+    }
+    @case (3) {
+      <h3>{{ 'postLoad.whenTitle' | translate }}</h3>
+      <ion-list>
+        <ion-item>
+          <ion-input type="datetime-local" [label]="'postLoad.windowStart' | translate" labelPlacement="stacked"
+            [value]="toLocalInput(form().windowStart)" (ionChange)="setWindowStart(fromLocal($any($event).detail.value))" />
+        </ion-item>
+        @if (errors().windowStart) { <span class="err">{{ errors().windowStart! | translate }}</span> }
+        <ion-item>
+          <ion-input type="datetime-local" [label]="'postLoad.windowEnd' | translate" labelPlacement="stacked"
+            [value]="toLocalInput(form().windowEnd)" (ionChange)="setDate('windowEnd', $any($event).detail.value)" />
+        </ion-item>
+        @if (errors().windowEnd) { <span class="err">{{ errors().windowEnd! | translate }}</span> }
+        <ion-item>
+          <ion-input type="datetime-local" [label]="'postLoad.deadline' | translate" labelPlacement="stacked"
+            [helperText]="'postLoad.deadlineHelp' | translate"
+            [value]="toLocalInput(form().bidDeadline)" (ionChange)="setDate('bidDeadline', $any($event).detail.value)" />
+        </ion-item>
+        @if (errors().bidDeadline) { <span class="err">{{ errors().bidDeadline! | translate }}</span> }
+        <ion-item>
+          <ion-input type="number" inputmode="numeric" [label]="'postLoad.targetPrice' | translate" labelPlacement="stacked"
+            [helperText]="'postLoad.targetPriceHelp' | translate"
+            [value]="form().targetPrice" (ionInput)="setNumber('targetPrice', $any($event).detail.value)" />
+        </ion-item>
+        @if (errors().targetPrice) { <span class="err">{{ errors().targetPrice! | translate }}</span> }
+        <ion-item>
+          <ion-textarea [label]="'postLoad.notes' | translate" labelPlacement="stacked" [autoGrow]="true" maxlength="1000"
+            [value]="form().notes" (ionInput)="patch({ notes: $any($event).detail.value ?? '' })" />
+        </ion-item>
+      </ion-list>
+      <h4>{{ 'postLoad.photos' | translate }}</h4>
+      <div class="photos">
+        @for (src of previews(); track src) { <img [src]="src" alt="" /> }
+      </div>
+      <ion-button size="small" fill="outline" (click)="addPhoto('camera')">{{ 'photo.take' | translate }}</ion-button>
+      <ion-button size="small" fill="outline" (click)="addPhoto('gallery')">{{ 'photo.choose' | translate }}</ion-button>
+    }
+  }
+
+  @if (error()) { <ion-note color="danger" role="alert" class="err">{{ error() }}</ion-note> }
+
+  <div class="ion-margin-top">
+    @if (step() > 0) { <ion-button fill="clear" (click)="back()">{{ 'common.back' | translate }}</ion-button> }
+    @if (step() < 3) {
+      <ion-button (click)="next()">{{ 'common.continue' | translate }}</ion-button>
+    } @else {
+      <ion-button expand="block" [disabled]="busy()" (click)="submit(true)">{{ 'postLoad.publish' | translate }}</ion-button>
+      <ion-button expand="block" fill="clear" [disabled]="busy()" (click)="submit(false)">{{ 'postLoad.saveDraft' | translate }}</ion-button>
+    }
+  </div>
+</ion-content>

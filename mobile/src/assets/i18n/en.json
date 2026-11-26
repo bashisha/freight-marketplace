@@ -11,7 +11,9 @@
     "continue": "Continue",
     "loading": "Loading…",
     "back": "Back",
-    "comingSoon": "This screen is coming soon."
+    "comingSoon": "This screen is coming soon.",
+    "yes": "Yes",
+    "no": "No"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -19,7 +21,11 @@
     "phone_invalid": "Enter an Ethiopian mobile number, e.g. 0911 234 567.",
     "otp_rate_limited": "Too many codes requested. Try again in a few minutes.",
     "otp_invalid": "That code is wrong or has expired.",
-    "user_suspended": "This account is suspended. Contact support."
+    "user_suspended": "This account is suspended. Contact support.",
+    "location_outside_ethiopia": "Pickup and drop-off must be in Ethiopia.",
+    "deadline_invalid": "The bidding deadline must be in the future and before pickup.",
+    "load_not_editable": "This load can no longer be changed.",
+    "load_not_cancellable": "Only loads that haven't been awarded can be cancelled here."
   },
   "auth": {
     "title": "Sign in",
@@ -56,5 +62,98 @@
     "find": "Find loads",
     "myBids": "My bids",
     "carrier": "My trucks"
+  },
+  "map": {
+    "label": "Map",
+    "useMyLocation": "Use my location"
+  },
+  "photo": {
+    "take": "Take photo",
+    "choose": "Choose photo"
+  },
+  "status": {
+    "Draft": "Draft",
+    "Open": "Open for bids",
+    "AwardedPaymentPending": "Waiting for payment",
+    "AwardedPaid": "Paid – waiting for pickup",
+    "InTransit": "On the way",
+    "Delivered": "Delivered",
+    "Completed": "Completed",
+    "Cancelled": "Cancelled",
+    "Expired": "Expired",
+    "Disputed": "In dispute",
+    "Refunded": "Refunded"
+  },
+  "cargo": {
+    "grain": "Grain",
+    "cement": "Cement",
+    "building_materials": "Building materials",
+    "livestock": "Livestock",
+    "fuel": "Fuel",
+    "household_goods": "Household goods",
+    "other": "Other"
+  },
+  "truck": {
+    "flatbed": "Flatbed",
+    "box": "Box / covered",
+    "tipper": "Tipper / dump",
+    "tanker": "Tanker",
+    "refrigerated": "Refrigerated",
+    "livestock": "Livestock"
+  },
+  "postLoad": {
+    "title": "Post a load",
+    "pickupTitle": "Where is the pickup?",
+    "dropoffTitle": "Where is the drop-off?",
+    "pinHelp": "Tap the map to drop a pin.",
+    "landmark": "Landmark",
+    "landmarkHint": "e.g. behind the bus station, next to the blue mosque",
+    "cargoTitle": "What are you moving?",
+    "cargoType": "Cargo",
+    "cargoOther": "What is it?",
+    "weight": "Weight (tonnes)",
+    "truckType": "Truck type needed",
+    "whenTitle": "When?",
+    "windowStart": "Pickup from",
+    "windowEnd": "Pickup until",
+    "deadline": "Bidding closes",
+    "deadlineHelp": "Must be before pickup.",
+    "targetPrice": "Your price (ETB, optional)",
+    "targetPriceHelp": "Leave empty to let drivers make offers.",
+    "notes": "Notes for drivers (optional)",
+    "photos": "Photos (optional)",
+    "publish": "Post load",
+    "saveDraft": "Save as draft",
+    "errors": {
+      "pin": "Drop a pin on the map.",
+      "landmark": "Describe a landmark.",
+      "required": "Required.",
+      "cargoOther": "Say what the cargo is.",
+      "weight": "Enter a weight between 0 and 100 tonnes.",
+      "windowEnd": "Must be after the pickup start.",
+      "deadlineInFuture": "Must be in the future.",
+      "deadlineBeforePickup": "Bidding must close before pickup starts.",
+      "price": "Enter a price above zero, or leave it empty."
+    }
+  },
+  "myLoads": {
+    "open": "Open",
+    "inProgress": "In progress",
+    "finished": "Finished",
+    "empty": "You haven't posted any loads yet.",
+    "bids": "{{count}} bids"
+  },
+  "loadDetail": {
+    "title": "Load",
+    "from": "From",
+    "to": "To",
+    "cargo": "Cargo",
+    "pickup": "Pickup",
+    "deadline": "Bidding closes",
+    "targetPrice": "Price",
+    "openToOffers": "Open to offers",
+    "notes": "Notes",
+    "cancel": "Cancel this load",
+    "cancelConfirm": "Cancel this load? Drivers who bid will be told it's closed."
   }
 }

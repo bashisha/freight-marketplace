@@ -172,4 +172,18 @@ public class BidTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var json = await carrier.Client.GetStringAsync($"/me/eligibility?truckId={carrier.TruckId}&driverUserId={carrier.UserId}&loadId={loadId}");
         Assert.Contains("capacity_insufficient", json);
     }
+
+    [Fact]
+    public async Task MyLoads_IncludesActiveBidCount()
+    {
+        var (shipper, _) = await TestAuth.SignInAsync(factory);
+        var loadId = await LoadSetup.PostAsync(factory, shipper);
+        var a = await VerificationSetup.CreateVerifiedCarrierAsync(factory);
+        var b = await VerificationSetup.CreateVerifiedCarrierAsync(factory);
+        await BidSetup.PlaceAsync(a, loadId, 20000m);
+        await BidSetup.PlaceAsync(b, loadId, 21000m);
+        await b.Client.DeleteAsync($"/loads/{loadId}/my-bid");
+        var json = await shipper.GetStringAsync("/loads/mine");
+        Assert.Contains("\"bidCount\":1", json);
+    }
 }

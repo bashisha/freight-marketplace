@@ -1,0 +1,32 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/s/loads" /></ion-buttons>
+    <ion-title>{{ 'loadDetail.title' | translate }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (error()) { <ion-note color="danger" role="alert">{{ error() }}</ion-note> }
+  @if (load(); as l) {
+    <app-status-chip [status]="l.status" />
+    <app-map-picker [readonly]="true" [value]="{ lat: l.pickupLat, lng: l.pickupLng }" [pins]="[{ lat: l.dropoffLat, lng: l.dropoffLng }]" />
+    <ion-list>
+      <ion-item><ion-label><p>{{ 'loadDetail.from' | translate }}</p><h3>{{ l.pickupLandmark }}</h3></ion-label></ion-item>
+      <ion-item><ion-label><p>{{ 'loadDetail.to' | translate }}</p><h3>{{ l.dropoffLandmark }}</h3></ion-label>
+        <ion-note slot="end">{{ l.distanceKm | number: '1.0-0' }} km</ion-note></ion-item>
+      <ion-item><ion-label><p>{{ 'loadDetail.cargo' | translate }}</p>
+        <h3>{{ l.cargoOther || ('cargo.' + l.cargoTypeCode | translate) }} · {{ l.weightTonnes }} t · {{ 'truck.' + l.requiredTruckTypeCode | translate }}</h3></ion-label></ion-item>
+      <ion-item><ion-label><p>{{ 'loadDetail.pickup' | translate }}</p>
+        <h3>{{ l.pickupWindowStart | date: 'EEE d MMM, HH:mm' }} – {{ l.pickupWindowEnd | date: 'HH:mm' }}</h3></ion-label></ion-item>
+      <ion-item><ion-label><p>{{ 'loadDetail.deadline' | translate }}</p><h3>{{ l.bidDeadline | date: 'EEE d MMM, HH:mm' }}</h3></ion-label></ion-item>
+      <ion-item><ion-label><p>{{ 'loadDetail.targetPrice' | translate }}</p>
+        <h3>{{ l.targetPrice !== null ? ('ETB ' + (l.targetPrice | number: '1.0-0')) : ('loadDetail.openToOffers' | translate) }}</h3></ion-label></ion-item>
+      @if (l.notes) { <ion-item><ion-label class="ion-text-wrap"><p>{{ 'loadDetail.notes' | translate }}</p>{{ l.notes }}</ion-label></ion-item> }
+    </ion-list>
+
+    @if (isDraft()) { <ion-button expand="block" [disabled]="busy()" (click)="publish()">{{ 'postLoad.publish' | translate }}</ion-button> }
+    @if (canCancel()) {
+      <ion-button expand="block" fill="clear" color="danger" [disabled]="busy()" (click)="cancel()">{{ 'loadDetail.cancel' | translate }}</ion-button>
+    }
+  }
+</ion-content>

@@ -45,6 +45,8 @@ export interface LoadView {
   distanceKm: number; cargoTypeCode: string; cargoOther: string | null; weightTonnes: number; requiredTruckTypeCode: string;
   pickupWindowStart: string; pickupWindowEnd: string; targetPrice: number | null; bidDeadline: string; notes: string | null;
   photoCount: number; awardedBidId: string | null; createdAt: string;
+  /** Live bids; only present for the shipper's own loads (GET /loads/mine). */
+  bidCount?: number | null;
 }
 
 export interface NearbyQuery {

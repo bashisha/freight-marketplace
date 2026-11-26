@@ -25,8 +25,9 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./features/shipper/shipper.tabs').then((m) => m.ShipperTabs),
     children: [
-      { path: 'loads', loadComponent: placeholder },
-      { path: 'post', loadComponent: placeholder },
+      { path: 'loads', loadComponent: () => import('./features/shipper/my-loads.page').then((m) => m.MyLoadsPage) },
+      { path: 'post', loadComponent: () => import('./features/shipper/post-load.page').then((m) => m.PostLoadPage) },
+      { path: 'load/:id', loadComponent: () => import('./features/shipper/load-detail.page').then((m) => m.LoadDetailPage) },
       { path: 'profile', loadComponent: profile },
       { path: '', redirectTo: 'loads', pathMatch: 'full' },
     ],
