@@ -28,6 +28,10 @@ via `POST /staff/auth/totp/setup` and `/confirm`):
 dotnet run --project src/Freight.Api -- seed-admin --email you@example.com
 ```
 
+### Development fakes
+
+`appsettings.Development.json` turns on `Dev:Fakes`. That works only when the environment is Development, so it never runs on a server set to Production. It replaces Chapa with a local checkout page (`/dev/checkout/{txRef}`, a "Pay" button, no real money) and keeps the last SMS per phone readable at `GET /dev/last-sms?phone=…`. This lets you demo the whole post → bid → award → pay → deliver flow, and run the mobile end-to-end tests, without Chapa or SMS accounts.
+
 ## Test
 
 ```powershell

@@ -45,7 +45,9 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
 });
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
 {
-    var origins = (config["Admin:Origin"] ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    // Admin web app origin(s) plus mobile app origins (Capacitor WebView, ionic serve).
+    var origins = $"{config["Admin:Origin"]},{config["Cors:Origins"]}"
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod();
 }));
 
@@ -113,6 +115,9 @@ else
     builder.Services.AddSingleton<IJobScheduler, DisabledJobScheduler>();
 }
 
+var devFakes = Freight.Api.Dev.DevFakes.Enabled(builder.Environment, config);
+if (devFakes) Freight.Api.Dev.DevFakes.AddDevFakes(builder.Services);
+
 var app = builder.Build();
 
 app.UseForwardedHeaders();
@@ -129,12 +134,15 @@ app.MapCarriers();
 app.MapVerification();
 app.MapLoads();
 app.MapBids();
+app.MapCarrierBids();
+app.MapPayoutBanks();
 app.MapPayments();
 app.MapDelivery();
 app.MapDisputes();
 app.MapNotifications();
 app.MapGroup("/admin").RequireAuthorization(StaffAuthEndpoints.StaffPolicy).MapAdminVerification().MapAdminOps();
 LocalFileStore.MapEndpoint(app);
+if (devFakes) Freight.Api.Dev.DevFakes.MapDevFakes(app);
 app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
 {
     ResponseWriter = (ctx, report) => ctx.Response.WriteAsync(
