@@ -1,4 +1,7 @@
+using Freight.Api.Modules.Payments;
 using Freight.Api.Shared;
+using Freight.Api.Shared.Audit;
+using Freight.Api.Shared.Settings;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,6 +13,12 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
+
+// Shared
+builder.Services.AddScoped<IAuditLog, AuditLog>();
+builder.Services.AddScoped<ISettingsService, SettingsService>();
+// Payments
+builder.Services.AddScoped<ILedger, Ledger>();
 
 var app = builder.Build();
 

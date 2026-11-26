@@ -1,12 +1,45 @@
+using Freight.Api.Modules.Payments;
+using Freight.Api.Shared.Audit;
+using Freight.Api.Shared.Settings;
 using Microsoft.EntityFrameworkCore;
 
 namespace Freight.Api.Shared;
 
-public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+public class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider clock) : DbContext(options)
 {
+    public DbSet<PlatformSettings> PlatformSettings => Set<PlatformSettings>();
+    public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+    public DbSet<LedgerEntry> LedgerEntries => Set<LedgerEntry>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         base.OnModelCreating(b);
         b.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        BeforeSave();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default)
+    {
+        BeforeSave();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, ct);
+    }
+
+    private void BeforeSave()
+    {
+        var now = clock.GetUtcNow();
+        foreach (var e in ChangeTracker.Entries())
+        {
+            if (e.Entity is LedgerEntry && e.State is EntityState.Modified or EntityState.Deleted)
+                throw new InvalidOperationException("Ledger entries are append-only.");
+            if (e.Entity is AuditEntry && e.State is EntityState.Modified or EntityState.Deleted)
+                throw new InvalidOperationException("Audit entries are append-only.");
+            if (e.State == EntityState.Added && e.Entity is Entity entity && entity.CreatedAt == default)
+                entity.CreatedAt = now;
+        }
     }
 }
