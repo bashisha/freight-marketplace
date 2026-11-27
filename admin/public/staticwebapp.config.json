@@ -7,7 +7,7 @@
     ]
   },
   "globalHeaders": {
-    "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://*.blob.core.windows.net; connect-src 'self' https://api.example.et https://*.blob.core.windows.net; frame-src 'self' blob: https://*.blob.core.windows.net; object-src 'self' blob:; base-uri 'self'; frame-ancestors 'none'",
+    "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://*.blob.core.windows.net; connect-src 'self' https://api.find-load.com.et https://*.blob.core.windows.net; frame-src 'self' blob: https://*.blob.core.windows.net; object-src 'self' blob:; base-uri 'self'; frame-ancestors 'none'",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
     "Cache-Control": "no-store"
