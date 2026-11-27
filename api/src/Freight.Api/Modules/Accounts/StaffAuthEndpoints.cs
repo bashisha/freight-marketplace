@@ -1,3 +1,4 @@
+using Freight.Api.Shared.Audit;
 using System.Security.Cryptography;
 using Freight.Api.Shared;
 using Microsoft.AspNetCore.Identity;
@@ -8,6 +9,8 @@ namespace Freight.Api.Modules.Accounts;
 
 public record StaffCredentials(string Email, string Password);
 public record StaffLoginRequest(string Email, string Password, string TotpCode);
+public record StaffSetupRequest(string Token, string Password);
+public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
 public static class StaffAuthEndpoints
 {
@@ -17,6 +20,23 @@ public static class StaffAuthEndpoints
     public static IEndpointRouteBuilder MapStaffAuth(this IEndpointRouteBuilder app)
     {
         var g = app.MapGroup("/staff/auth").RequireRateLimiting(AuthEndpoints.RateLimitPolicy).AllowAnonymous();
+
+        g.MapPost("/setup", async (StaffSetupRequest req, UserManager<AppUser> users, AppDbContext db, TimeProvider clock) =>
+        {
+            var now = clock.GetUtcNow();
+            var hash = StaffSetupToken.Hash(req.Token ?? "");
+            var row = await db.StaffSetupTokens.SingleOrDefaultAsync(t => t.TokenHash == hash && t.UsedAt == null && t.ExpiresAt > now)
+                ?? throw new DomainException("setup_link_invalid", "This setup link has expired or was already used. Ask an Admin for a new one.", StatusCodes.Status400BadRequest);
+            var user = await users.FindByIdAsync(row.UserId.ToString()) ?? throw new DomainException("setup_link_invalid", "This setup link is no longer valid.", StatusCodes.Status400BadRequest);
+            if (user.AccessBlocked) throw new DomainException("setup_link_invalid", "This staff account is disabled.", StatusCodes.Status400BadRequest);
+            if (await users.HasPasswordAsync(user)) Check(await users.RemovePasswordAsync(user));
+            Check(await users.AddPasswordAsync(user, req.Password ?? ""));
+            user.EmailConfirmed = true;
+            Check(await users.UpdateAsync(user));
+            row.UsedAt = now;
+            await db.SaveChangesAsync();
+            return Results.Ok(new { email = user.Email });
+        });
 
         g.MapPost("/totp/setup", async (StaffCredentials req, UserManager<AppUser> users) =>
         {
@@ -33,8 +53,8 @@ public static class StaffAuthEndpoints
         {
             var user = await CheckPasswordAsync(users, req.Email, req.Password);
             var key = await users.GetAuthenticatorKeyAsync(user);
-            if (key is null || !TotpValidator.IsValid(key, req.TotpCode, clock.GetUtcNow()))
-                throw new DomainException("totp_invalid", "That code is wrong.", StatusCodes.Status401Unauthorized);
+            if (key is null || !TotpValidator.IsValid(key, req.TotpCode, clock.GetUtcNow())) throw await WrongCodeAsync(users, user);
+            await users.ResetAccessFailedCountAsync(user);
             await users.SetTwoFactorEnabledAsync(user, true);
             return Results.NoContent();
         });
@@ -46,9 +66,28 @@ public static class StaffAuthEndpoints
                 throw new DomainException("totp_setup_required", "Set up two-step sign-in first.", StatusCodes.Status403Forbidden)
                     { Details = new { requiresTotpSetup = true } };
             var key = await users.GetAuthenticatorKeyAsync(user);
-            if (key is null || !TotpValidator.IsValid(key, req.TotpCode, clock.GetUtcNow()))
-                throw new DomainException("totp_invalid", "That code is wrong.", StatusCodes.Status401Unauthorized);
+            if (key is null || !TotpValidator.IsValid(key, req.TotpCode, clock.GetUtcNow())) throw await WrongCodeAsync(users, user);
+            await users.ResetAccessFailedCountAsync(user);
+            user.LastSignInAt = clock.GetUtcNow();
+            await users.UpdateAsync(user);
             return Results.Ok(await tokens.IssueAsync(user));
+        });
+
+        var staff = app.MapGroup("/staff").RequireAuthorization(StaffPolicy);
+        staff.MapGet("/me", async (ICurrentUser me, UserManager<AppUser> users) =>
+        {
+            var user = await users.FindByIdAsync(me.UserId.ToString()) ?? throw new NotFoundException();
+            var roles = await users.GetRolesAsync(user);
+            return Results.Ok(new { user.Id, user.Email, name = user.DisplayName ?? user.Email, role = roles.Contains(Roles.Admin) ? Roles.Admin : Roles.Support });
+        });
+        staff.MapPost("/auth/password", async (ChangePasswordRequest req, ICurrentUser me, UserManager<AppUser> users, IAuditLog audit) =>
+        {
+            var user = await users.FindByIdAsync(me.UserId.ToString()) ?? throw new NotFoundException();
+            var result = await users.ChangePasswordAsync(user, req.CurrentPassword ?? "", req.NewPassword ?? "");
+            if (!result.Succeeded)
+                throw new DomainException("password_invalid", string.Join(" ", result.Errors.Select(e => e.Description)), StatusCodes.Status422UnprocessableEntity);
+            await audit.RecordAsync(me.UserId, "staff.password", "User", me.UserId);
+            return Results.NoContent();
         });
 
         return app;
@@ -59,7 +98,7 @@ public static class StaffAuthEndpoints
     {
         var invalid = new DomainException("login_invalid", "Email or password is wrong.", StatusCodes.Status401Unauthorized);
         var user = await users.FindByEmailAsync(email ?? "");
-        if (user is null || user.IsSuspended) throw invalid;
+        if (user is null || user.AccessBlocked) throw invalid;
         if (!(await users.IsInRoleAsync(user, Roles.Admin) || await users.IsInRoleAsync(user, Roles.Support))) throw invalid;
         if (await users.IsLockedOutAsync(user))
             throw new DomainException("login_locked", "Too many attempts. Try again later.", StatusCodes.Status423Locked);
@@ -68,8 +107,20 @@ public static class StaffAuthEndpoints
             await users.AccessFailedAsync(user);
             throw invalid;
         }
-        await users.ResetAccessFailedCountAsync(user);
         return user;
+    }
+
+    /// <summary>A wrong authenticator code counts towards the same lock-out as a wrong password (5 -> 15 minutes).</summary>
+    private static async Task<DomainException> WrongCodeAsync(UserManager<AppUser> users, AppUser user)
+    {
+        await users.AccessFailedAsync(user);
+        return new DomainException("totp_invalid", "That code is wrong.", StatusCodes.Status401Unauthorized);
+    }
+
+    private static void Check(IdentityResult r)
+    {
+        if (!r.Succeeded)
+            throw new DomainException("password_invalid", string.Join(" ", r.Errors.Select(e => e.Description)), StatusCodes.Status422UnprocessableEntity);
     }
 }
 

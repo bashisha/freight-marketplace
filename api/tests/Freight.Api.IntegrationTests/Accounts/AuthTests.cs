@@ -93,14 +93,14 @@ public class AuthTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task SuspendedUser_CannotSignIn()
+    public async Task LockedOutUser_CannotSignIn()
     {
         var phone = TestAuth.NewPhone();
         var tokens = await TestAuth.SignInTokensAsync(factory, phone);
         await factory.WithDbAsync(async db =>
         {
             var user = await db.Users.SingleAsync(u => u.Id == tokens.UserId);
-            user.IsSuspended = true;
+            user.AccessBlocked = true; // lock-out; plain suspension only stops new work
             await db.SaveChangesAsync();
         });
         var anon = factory.CreateClient();

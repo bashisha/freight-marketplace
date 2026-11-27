@@ -81,13 +81,22 @@ public class VerificationService(AppDbContext db, IFileStore files, ICarrierServ
     public async Task ReviewDocumentAsync(Guid documentId, bool approve, string? reason, Guid staffUserId)
     {
         var doc = await db.Documents.SingleOrDefaultAsync(d => d.Id == documentId) ?? throw new NotFoundException();
+        if (doc.Status != DocStatus.Pending) throw await AlreadyHandledException.ByAsync(db, doc.ReviewedBy, doc.ReviewedAt);
         if (!approve && string.IsNullOrWhiteSpace(reason))
             throw Unprocessable("reason_required", "Give a reason so the user knows what to fix.");
         doc.Status = approve ? DocStatus.Approved : DocStatus.Rejected;
         doc.RejectReason = approve ? null : reason!.Trim();
         doc.ReviewedBy = staffUserId;
         doc.ReviewedAt = clock.GetUtcNow();
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            var winner = await db.Documents.AsNoTracking().SingleAsync(d => d.Id == documentId);
+            throw await AlreadyHandledException.ByAsync(db, winner.ReviewedBy, winner.ReviewedAt);
+        }
         await audit.RecordAsync(staffUserId, approve ? "document.approve" : "document.reject", nameof(Document), doc.Id, new { reason });
         await notifier.NotifyAsync(doc.OwnerUserId, approve ? Notifications.NotificationType.DocumentApproved : Notifications.NotificationType.DocumentRejected,
             new Dictionary<string, string> { ["documentId"] = doc.Id.ToString(), ["type"] = doc.Type.ToString() });
@@ -147,6 +156,7 @@ public class VerificationService(AppDbContext db, IFileStore files, ICarrierServ
     public async Task ReviewPayoutAccountAsync(Guid payoutAccountId, bool approve, string? reason, Guid staffUserId)
     {
         var account = await db.PayoutAccounts.SingleOrDefaultAsync(a => a.Id == payoutAccountId) ?? throw new NotFoundException();
+        if (account.Status != DocStatus.Pending) throw await AlreadyHandledException.ByAsync(db, account.ReviewedBy, account.ReviewedAt);
         if (!approve && string.IsNullOrWhiteSpace(reason))
             throw Unprocessable("reason_required", "Give a reason so the owner knows what to fix.");
         var now = clock.GetUtcNow();
@@ -160,7 +170,15 @@ public class VerificationService(AppDbContext db, IFileStore files, ICarrierServ
             var hasPrevious = await db.PayoutAccounts.AnyAsync(a => a.CarrierId == account.CarrierId && a.Id != account.Id && a.Status == DocStatus.Approved);
             account.ActiveFrom = hasPrevious ? now.AddHours((await settings.GetAsync()).PayoutAccountHoldHours) : now;
         }
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            var winner = await db.PayoutAccounts.AsNoTracking().SingleAsync(a => a.Id == payoutAccountId);
+            throw await AlreadyHandledException.ByAsync(db, winner.ReviewedBy, winner.ReviewedAt);
+        }
         await audit.RecordAsync(staffUserId, approve ? "payout_account.approve" : "payout_account.reject", nameof(PayoutAccount), account.Id, new { reason, account.ActiveFrom });
     }
 
@@ -194,6 +212,6 @@ public class VerificationService(AppDbContext db, IFileStore files, ICarrierServ
             carrier.Id, carrier.IsCompany, carrier.OwnerUserId,
             Info(placer), driver is null ? null : Info(driver),
             truck is null ? null : new TruckInfo(truck.Id, truck.CarrierId, truck.TruckTypeId, truck.CapacityTonnes),
-            docs, requiredTruckTypeId, weightTonnes), LocalDate.Today(clock));
+            docs, requiredTruckTypeId, weightTonnes, carrier.IsSuspended, truck?.IsSuspended == true), LocalDate.Today(clock));
     }
 }

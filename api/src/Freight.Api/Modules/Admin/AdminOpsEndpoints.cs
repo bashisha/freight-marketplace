@@ -20,16 +20,20 @@ public static class AdminOpsEndpoints
 {
     public static RouteGroupBuilder MapAdminOps(this RouteGroupBuilder admin)
     {
-        admin.MapGet("/loads", async (string? status, string? query, AppDbContext db) =>
+        admin.MapGet("/loads", async (string? status, string? query, int? page, int? pageSize, HttpContext http, AppDbContext db) =>
         {
             var loads = db.Loads.AsNoTracking();
             if (Enum.TryParse<LoadStatus>(status, true, out var st)) loads = loads.Where(l => l.Status == st);
-            if (!string.IsNullOrWhiteSpace(query))
-                loads = loads.Where(l => l.PickupLandmark.Contains(query) || l.DropoffLandmark.Contains(query));
-            return Results.Ok(await loads.OrderByDescending(l => l.CreatedAt).Take(100)
+            var q = (query ?? "").Trim();
+            if (Guid.TryParse(q, out var guid))
+                loads = loads.Where(l => l.Id == guid || db.Bids.Any(b => b.LoadId == l.Id && b.Id == guid));
+            else if (q.Length > 0)
+                loads = loads.Where(l => l.PickupLandmark.Contains(q) || l.DropoffLandmark.Contains(q)
+                                         || db.PaymentAttempts.Any(a => a.LoadId == l.Id && a.TxRef == q));
+            return Results.Ok(await loads.OrderByDescending(l => l.CreatedAt)
                 .Select(l => new { l.Id, status = l.Status.ToString(), l.PickupLandmark, l.DropoffLandmark, l.WeightTonnes, l.BidDeadline, l.CreatedAt,
                                    bidCount = db.Bids.Count(b => b.LoadId == l.Id) })
-                .ToListAsync());
+                .PageAsync(http, page, pageSize));
         });
 
         admin.MapGet("/loads/{id:guid}", async (Guid id, AppDbContext db) =>
@@ -60,7 +64,7 @@ public static class AdminOpsEndpoints
             });
         });
 
-        admin.MapGet("/payouts", async (string? status, AppDbContext db) =>
+        admin.MapGet("/payouts", async (string? status, int? page, int? pageSize, HttpContext http, AppDbContext db) =>
         {
             var payouts = db.Payouts.AsNoTracking();
             if (Enum.TryParse<PayoutStatus>(status, true, out var st)) payouts = payouts.Where(p => p.Status == st);
@@ -68,46 +72,86 @@ public static class AdminOpsEndpoints
                                      join c in db.Carriers on p.CarrierId equals c.Id
                                      orderby p.CreatedAt descending
                                      select new { p.Id, p.LoadId, carrier = c.Name, p.Amount, status = p.Status.ToString(), p.Attempts, p.LastError, p.NextAttemptAt, p.SentAt, p.CreatedAt })
-                .Take(200).ToListAsync());
+                .PageAsync(http, page, pageSize));
         });
 
         admin.MapPost("/payouts/{id:guid}/retry", async (Guid id, ICurrentUser me, AppDbContext db, IReleaseService release, IAuditLog audit) =>
         {
             var payout = await db.Payouts.AsNoTracking().SingleOrDefaultAsync(p => p.Id == id) ?? throw new NotFoundException();
+            if (payout.Status is PayoutStatus.Sent or PayoutStatus.Sending)
+                throw new AlreadyHandledException("the payout system", payout.SentAt);
             if (payout.Status is not (PayoutStatus.Failed or PayoutStatus.BlockedNoAccount or PayoutStatus.Pending))
                 throw new DomainException("payout_not_retryable", $"This payout is {payout.Status} and can't be retried.");
             await audit.RecordAsync(me.UserId, "payout.retry", nameof(Payout), id);
             await release.SendPayoutAsync(id);
             return Results.NoContent();
-        });
+        }).RequireAuthorization(StaffAuthEndpoints.AdminPolicy);
 
-        admin.MapGet("/refunds", async (string? status, AppDbContext db) =>
+        admin.MapGet("/refunds", async (string? status, int? page, int? pageSize, HttpContext http, AppDbContext db) =>
         {
             var refunds = db.Refunds.AsNoTracking();
             if (Enum.TryParse<RefundStatus>(status, true, out var st)) refunds = refunds.Where(r => r.Status == st);
-            return Results.Ok(await refunds.OrderByDescending(r => r.CreatedAt).Take(200)
-                .Select(r => new { r.Id, r.LoadId, r.Amount, status = r.Status.ToString(), r.TxRef, r.LastError, r.Note, r.CreatedAt }).ToListAsync());
+            return Results.Ok(await refunds.OrderByDescending(r => r.CreatedAt)
+                .Select(r => new { r.Id, r.LoadId, r.Amount, status = r.Status.ToString(), r.TxRef, r.LastError, r.Note, r.CreatedAt }).PageAsync(http, page, pageSize));
         });
 
         admin.MapPost("/refunds/{id:guid}/mark-done", async (Guid id, NoteRequest req, ICurrentUser me, IRefundService refunds) =>
         {
             await refunds.MarkManualDoneAsync(id, req.Note ?? "", me.UserId);
             return Results.NoContent();
-        });
+        }).RequireAuthorization(StaffAuthEndpoints.AdminPolicy);
 
         admin.MapGet("/payments/orphaned", async (AppDbContext db) =>
-            Results.Ok(await db.AuditEntries.AsNoTracking().Where(a => a.Action == "payment.orphaned" || a.Action == "payment.amount_mismatch")
-                .OrderByDescending(a => a.CreatedAt).Take(200).Select(a => new { a.Action, loadId = a.EntityId, a.DetailsJson, a.CreatedAt }).ToListAsync()));
+            Results.Ok(await db.OrphanedPayments.AsNoTracking().Where(o => o.Status == OrphanedPaymentStatus.Open).OrderBy(o => o.CreatedAt)
+                .Select(o => new { o.Id, o.TxRef, o.Amount, o.Reason, o.LoadId, o.CreatedAt }).ToListAsync()))
+            .RequireAuthorization(StaffAuthEndpoints.AdminPolicy);
 
-        admin.MapGet("/disputes", async (string? status, AppDbContext db) =>
+        admin.MapPost("/orphaned-payments/{id:guid}/resolve", async (Guid id, NoteRequest req, ICurrentUser me, AppDbContext db, TimeProvider clock, IAuditLog audit) =>
+        {
+            var row = await db.OrphanedPayments.SingleOrDefaultAsync(o => o.Id == id) ?? throw new NotFoundException();
+            if (row.Status == OrphanedPaymentStatus.Resolved) throw await AlreadyHandledException.ByAsync(db, row.HandledByUserId, row.HandledAt);
+            if (string.IsNullOrWhiteSpace(req.Note))
+                throw new DomainException("note_required", "Say how the payment was returned.", StatusCodes.Status422UnprocessableEntity);
+            row.Status = OrphanedPaymentStatus.Resolved;
+            row.Note = req.Note.Trim();
+            row.HandledByUserId = me.UserId;
+            row.HandledAt = clock.GetUtcNow();
+            try
+            {
+                await db.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                var winner = await db.OrphanedPayments.AsNoTracking().SingleAsync(o => o.Id == id);
+                throw await AlreadyHandledException.ByAsync(db, winner.HandledByUserId, winner.HandledAt);
+            }
+            await audit.RecordAsync(me.UserId, "payment.orphan_resolved", nameof(OrphanedPayment), id, new { req.Note });
+            return Results.NoContent();
+        }).RequireAuthorization(StaffAuthEndpoints.AdminPolicy);
+
+        admin.MapGet("/disputes", async (string? status, int? page, int? pageSize, HttpContext http, AppDbContext db) =>
         {
             var disputes = db.Disputes.AsNoTracking();
             if (Enum.TryParse<DisputeStatus>(status, true, out var st)) disputes = disputes.Where(d => d.Status == st);
-            return Results.Ok(await disputes.OrderBy(d => d.CreatedAt).Take(200)
+            return Results.Ok(await disputes.OrderBy(d => d.CreatedAt)
                 .Select(d => new { d.Id, d.LoadId, d.Reason, d.Description, d.OpenedByUserId, status = d.Status.ToString(), outcome = d.Outcome.ToString(),
                                    statusBefore = d.StatusBefore.ToString(), photos = d.PhotoKeys.Count, d.CreatedAt, d.ResolvedAt })
-                .ToListAsync());
+                .PageAsync(http, page, pageSize));
         });
+
+        admin.MapGet("/disputes/unfinished", async (IDisputeService disputes, AppDbContext db) =>
+            Results.Ok(await (from d in disputes.Unfinished().AsNoTracking()
+                              join l in db.Loads on d.LoadId equals l.Id
+                              orderby d.ResolvedAt
+                              select new { d.Id, d.LoadId, outcome = d.Outcome.ToString(), loadStatus = l.Status.ToString(), d.ResolvedAt, d.ResolutionNote, d.MoneyFinishedAt })
+                .ToListAsync()))
+            .RequireAuthorization(StaffAuthEndpoints.AdminPolicy);
+
+        admin.MapPost("/disputes/{id:guid}/finish", async (Guid id, ICurrentUser me, IDisputeService disputes) =>
+        {
+            await disputes.FinishMoneyAsync(id, me.UserId);
+            return Results.NoContent();
+        }).RequireAuthorization(StaffAuthEndpoints.AdminPolicy);
 
         admin.MapPost("/disputes/{id:guid}/resolve", async (Guid id, ResolveDisputeRequest req, ICurrentUser me, IDisputeService disputes) =>
         {
@@ -148,7 +192,8 @@ public static class AdminOpsEndpoints
             return Results.Created($"/cargo-types/{c.Id}", new { id = c.Id });
         }).RequireAuthorization(StaffAuthEndpoints.AdminPolicy);
 
-        admin.MapGet("/audit", async (string? entityType, Guid? entityId, Guid? actor, DateTimeOffset? from, DateTimeOffset? to, AppDbContext db) =>
+        admin.MapGet("/audit", async (string? entityType, Guid? entityId, Guid? actor, DateTimeOffset? from, DateTimeOffset? to, int? page, int? pageSize,
+            HttpContext http, AppDbContext db) =>
         {
             var q = db.AuditEntries.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(entityType)) q = q.Where(a => a.EntityType == entityType);
@@ -156,8 +201,10 @@ public static class AdminOpsEndpoints
             if (actor is { } u) q = q.Where(a => a.ActorUserId == u);
             if (from is { } f) q = q.Where(a => a.CreatedAt >= f);
             if (to is { } t) q = q.Where(a => a.CreatedAt <= t);
-            return Results.Ok(await q.OrderByDescending(a => a.CreatedAt).Take(500)
-                .Select(a => new { a.Id, a.ActorUserId, a.Action, a.EntityType, a.EntityId, a.DetailsJson, a.CreatedAt }).ToListAsync());
+            return Results.Ok(await q.OrderByDescending(a => a.CreatedAt)
+                .Select(a => new { a.Id, a.ActorUserId, actorName = db.Users.Where(u => u.Id == a.ActorUserId).Select(u => u.DisplayName ?? u.Email).FirstOrDefault(),
+                                   a.Action, a.EntityType, a.EntityId, a.DetailsJson, a.CreatedAt })
+                .PageAsync(http, page, pageSize));
         }).RequireAuthorization(StaffAuthEndpoints.AdminPolicy);
 
         return admin;

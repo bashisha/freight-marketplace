@@ -139,7 +139,7 @@ public class AdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task SuspendUser_BlocksBiddingAndRefresh()
     {
-        var support = await Support();
+        var support = await Admin(); // Admin-only since the admin web app
         var (shipper, _) = await TestAuth.SignInAsync(factory);
         var loadId = await Loads.LoadSetup.PostAsync(factory, shipper);
         var phone = TestAuth.NewPhone();
@@ -153,7 +153,8 @@ public class AdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Contains("user_suspended", await bid.Content.ReadAsStringAsync());
 
         Assert.Equal(HttpStatusCode.NoContent, (await support.PostAsJsonAsync($"/admin/users/{tokens.UserId}/suspend", new { reason = "Spam" })).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized,
+        // Suspension stops new work only; the session stays (lock-out is the separate, Admin-only fraud action).
+        Assert.Equal(HttpStatusCode.OK,
             (await factory.CreateClient().PostAsJsonAsync("/auth/refresh", new { refreshToken = tokens.RefreshToken })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await support.PostAsync($"/admin/users/{c.UserId}/unsuspend", null)).StatusCode);
         Assert.Equal(HttpStatusCode.Created, (await BidSetup.PutBidAsync(c, loadId, 20000m)).StatusCode);
@@ -199,7 +200,7 @@ public class AdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task ManualRefund_MarkDone_Reconciles()
     {
-        var support = await Support();
+        var support = await Admin(); // Admin-only since the admin web app
         var s = await AwardSetup.PaidAsync(factory);
         var form = new MultipartFormDataContent { { new StringContent("other"), "reason" }, { new StringContent("Cancel please") , "description" } };
         var id = (await (await s.Shipper.PostAsync($"/loads/{s.LoadId}/disputes", form)).Content.ReadFromJsonAsync<IdResponse>())!.Id;
@@ -219,7 +220,7 @@ public class AdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task FailedPayout_ListedAndRetried()
     {
-        var support = await Support();
+        var support = await Admin(); // Admin-only since the admin web app
         var s = await DeliverySetup.DeliveredAsync(factory);
         await VerificationSetup.AddApprovedPayoutAccountAsync(factory, s.A.Owner);
         factory.Escrow.FailNextPayouts = 1;

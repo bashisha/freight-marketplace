@@ -1,0 +1,8 @@
+/* Dense desktop layout for all-day work at 1280px+, still usable at 1024px. */
+html, body { height: 100%; }
+body { margin: 0; font-family: Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 14px; }
+h1 { font-size: 22px; font-weight: 500; margin: 0 0 16px; }
+table.dense { width: 100%; }
+.muted { color: #5f6368; }
+.error { color: #b3261e; }
+.handled { opacity: 0.45; }

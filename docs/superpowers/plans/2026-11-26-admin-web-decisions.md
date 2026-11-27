@@ -1,0 +1,67 @@
+# Admin web app — build decisions and review log
+
+Decisions made while building the plan (rulings), the final review's findings and what was fixed or deferred. Copied from the build ledger on 2026-11-26.
+
+- Pre-flight:
+- - T1 IStaffDirectory.NameOfAsync → T3 handledBy. Matches.
+- - T1 AppUser.AccessBlocked → T4 lock-out. Matches (T4 re-points sign-in/refresh from IsSuspended to AccessBlocked).
+- - T2 role matrix lists routes created in T3–T5. Plan already says add rows in the creating task. OK.
+- - T1/T3/T4/T5 endpoints → T6 ApiService and T7–T10 screens. Shapes defined in T1/T4/T5 Interfaces; T3 adds 409 already_handled consumed by T6 ApiError. Matches.
+- Task 1: Ruling: dropped test lastActiveAdmin_cannotBeRemoved — unreachable through the API (the actor is always an active Admin and can't target themself, so a target is never the last one); the server keeps a last_admin guard as a backstop — cost: guard untested.
+- Task 1: Ruling: invalid/expired/used setup link returns 400 (plan) rather than the DomainException default 409; staff sign-in now refuses AccessBlocked instead of IsSuspended (Task 4 gives IsSuspended its bidding meaning) — cost: none.
+- Task 2: Ruling: payouts and refunds *lists* stay open to Support (read-only; spec makes only retry, mark-done and orphaned payments Admin-only, and Support sees money on loads) — cost: Support sees payout amounts across loads.
+- Task 3: Ruling: handledBy/handledAt travel in ProblemDetails `details` (the API's existing extension slot) rather than top-level extensions — cost: none; Task 6 ApiError reads details.
+- Task 3: Ruling: no DB transaction around dispute resolve + money: the Chapa refund/transfer is external and can't be rolled back; instead saving the resolution (row versions on dispute and load) is the gate that lets exactly one staff member past before any money moves — cost: if the money step fails after the gate, the dispute shows resolved while the refund sits as PendingManual / payout Failed (both already surface in Money).
+- Task 3: Ruling: payout retry on Sent/Sending returns already_handled "by the payout system" (payouts were already claim-safe via ExecuteUpdate) — cost: none.
+- Task 3: Ruling: resolving a dispute whose load is no longer Disputed returns 409 load_not_disputed and changes nothing (Review Focus 4) — cost: none.
+- Task 4: suspendedDriver_canStillDeliverAwardedJob passed before implementation (pickup/deliver never checked suspension) — kept as a guard test.
+- Task 4: Ruling: existing tests changed to the new meaning — SuspendUser_BlocksBiddingAndRefresh (refresh now succeeds after suspension) and AuthTests.SuspendedUser_CannotSignIn renamed LockedOutUser_CannotSignIn (AccessBlocked) — owner decision that suspension only stops new work — cost: none.
+- Task 4: Ruling: a suspended person also can't create a new carrier (not in the plan) — stops a suspended owner starting over under a new carrier — cost: a suspended shipper who wants to become a carrier must be unsuspended first.
+- Task 4: Ruling: mobile keys live under `reasons.*` and `errors.*` (the app's existing structure), not `eligibility.*` as the plan named them; Tigrinya falls back to English for the 3 new strings — cost: owner's Tigrinya review list grows by 3.
+- Task 4: Ruling: AccountSuspended SMS also goes to the owner when a carrier or truck is suspended; the notification carries no reason — cost: none.
+- Task 5: Ruling: retiring uses the existing TruckType/CargoType `Active` flag (already filtered by the public lists and by load/truck creation) instead of a new IsRetired column; the admin API exposes it as isRetired — no migration — cost: none.
+- Task 5: Ruling: evidence photo endpoints return a 5-minute signed link `{ url }` with Cache-Control: no-store (spec §6.4 "short-lived links, like /admin/documents/{id}/file"), not image bytes as the plan's Interfaces line said — cost: the link works for anyone holding it for 5 minutes (same as document files today).
+- Task 5: Ruling: the verification queue keeps its two-list shape, adds documentsTotal/payoutAccountsTotal, and defaults to 200 per page (its old cap) rather than 50 — the queue screen wants everything pending in view — cost: none.
+- Task 5: Ruling: audit rows gain actorName so the Audit screen can show who without a second call — cost: none.
+- Task 5: Ruling: CORS exposes X-Total-Count so the admin site (a different origin) can read it — cost: none.
+- Task 6: Ruling: API change not in the plan — JwtBearer OnChallenge returns 401 {code: staff_access_revoked} when the per-request staff check fails, so the site can tell "disabled" from "expired" (Review Focus 2); test DisabledStaff_NextRequest401 extended RED→GREEN — cost: none.
+- Task 6: Ruling: QR code rendered as SVG (qrcode.toString) instead of PNG — no canvas needed, works in tests and every browser — cost: none.
+- Task 6: Ruling: role-only controls use @if (session.isAdmin()) rather than a custom *admOnly directive — one fewer abstraction — cost: none.
+- Task 6: Ruling: poll.ts created in Task 6 (plan put it in Task 7) because the shell's queue/dispute counts need it — cost: none.
+- Task 6: Ruling: initial bundle budget raised to 800 kB warning / 1.5 MB error (Angular Material; 130 kB gzip) — desktop staff site on office networks — cost: slower first load on a poor connection.
+- Task 6: Ruling: after setup, the sign-in page opens with the email pre-filled (held in memory, not the URL) and a "Setup finished" notice — cost: none.
+- Task 6: Ruling: Account page (change own password) linked from the top bar now; screen built in Task 10 with the other Admin screens — cost: none.
+- Task 7: Ruling: files are fetched with fetch() into a blob URL (revoked on leave); if the storage refuses (no CORS rule for the admin origin), the viewer falls back to an "Open the file" link to the 5-minute URL — README must tell the owner to add a CORS rule on Blob storage — cost: without the rule, staff open files in a new tab instead of inline.
+- Task 7: Ruling: the review page keeps showing an item after a refresh shows someone else handled it, with a banner and disabled buttons, rather than blanking — cost: none.
+- Task 7: Ruling: reject reason sent as "<preset>: <explanation>", the preset alone, or the explanation alone; one of the two required — cost: none.
+- Task 7: Ruling: type filter is a native <select> (Material select is awkward to drive in tests and adds nothing here) — cost: looks plainer than the rest.
+- Task 8: Ruling: evidence photos load one at a time on request (each read is audited server-side) rather than all thumbnails up front — cost: one click per photo. Map markers are Leaflet circle markers (no icon images to ship); the map degrades to its legend if Leaflet can't draw — cost: none.
+- Task 8: Ruling: feature screens lazy-loaded (initial 624 kB / 140 kB gzip after Leaflet joined); test appRoutes_lazyScreensOpen guards the shared empty-path groups — cost: a short load the first time each area opens.
+- Task 9: Ruling: a search that looks like a reference (no spaces, contains a dash) with exactly one result opens that load directly — cost: a one-word hyphenated place name with one match also jumps straight to the load.
+- Task 10: Ruling: renaming a truck/cargo type uses the browser's prompt box (rare Admin action) instead of a dialog — cost: plainer look.
+- Task 10: Ruling: Money also lists recent payouts (read-only) under the action lists, so Admins see what was sent — cost: none.
+- Task 10: Ruling: Audit "Item" filter is a fixed list of entity types the API records — cost: a new entity type needs adding to the list.
+- Task 11: e2e first failed on infrastructure (LocalDB stopped; a shell heredoc collapsed `(localdb)\` in the connection string), then passed on its first real run — the screens it drives were each test-driven in Tasks 6–10. Playwright passes the full environment to the API (harmless; kept).
+- Task 11: Ruling: the e2e seeds its scene through the API (disputed paid load, carrier with pending documents) and drives only the staff journey through the browser — cost: seeding steps aren't exercised through the phone app here (the mobile e2e covers them).
+- Final review: opus subagent — verdict "With fixes": 0 Critical, 5 Important, 13 Minor. Re-graded by effect: all 5 Important stand (CSP breaks previews in production; money can get stuck invisibly after a failed money step; 2FA reset leaves old password usable to enrol; setup dead-ends after the password step; disabled-but-expired shows the wrong message — a Review Focus item).
+- Final: Ruling: Task 3 ruling's cost was wrong (reviewer) — stuck dispute money doesn't always surface in Money; fixed as Important #2 below.
+- Final: fixed production CSP blocking file previews and PDF frames — productionHeaders_allowStoragePreviewsAndPdfFrames RED→GREEN, admin 50/50 (not verified in Chrome under the real headers: no SWA CLI here)
+- Final: fixed dispute money stuck invisibly after a failed money step — ResolvedReleaseWithoutPayout_IsListed_AndCanBeFinishedOnce, ResolvedRefundWithoutRefundRow_IsListed_AndFinishingRefundsOnce, FinishMoney_IsAdminOnly_AndNormalResolutionsAreNotListed, money_resolvedDisputesWithoutMoney_listedAndFinished RED→GREEN, API 253/253, admin 50/50
+- Final: fixed 2FA reset leaving the old password able to enrol — Reset2fa_OldPasswordCannotEnrolANewAuthenticator RED→GREEN, API 253/253
+- Final: fixed setup dead-end after the password step — loginPage_setupNotFinished_continuesAuthenticatorSetup RED→GREEN, admin 50/50
+- Final: fixed disabled-but-expired showing "session ended" — DisabledStaff_RefreshSaysAccessRevoked, refreshRefusedBecauseDisabled_saysDisabled RED→GREEN, API 253/253, admin 50/50
+- Final: Ruling: finishing dispute money uses a 10-minute "in progress" window on top of the row-version gate (a parallel second Admin gets already_handled; a crashed attempt can be retried after 10 minutes) — cost: a genuinely stuck attempt waits 10 minutes before anyone can retry.
+- Final: fixed (found during the fix pass, flaky) — a resolve losing a close race said load_not_disputed instead of naming the winner; pickup/delivery evidence order depended on string sorting; test helper passwords sometimes lacked a digit. ConcurrencyTests/LookupTests/StaffManagementTests green 3 runs in a row.
+- Final: minor (deferred): two Admins can demote/disable each other at the same instant, leaving none (seed-admin recovers)
+- Final: minor (deferred): /admin/users/{id}/lock-out and suspend accept staff accounts, bypassing the self and last-Admin rules
+- Final: minor (deferred): carrier/truck suspend saves the suspension then withdraws bids separately; a concurrent award can make the withdraw fail with 500 after the suspension is saved
+- Final: minor (deferred): no data step copies old IsSuspended (full lock-out) to AccessBlocked — matters only if production data exists already
+- Final: minor (deferred): the shell fetches the whole queue every 30 s just for the two counts
+- Final: minor (deferred): duplicating a browser tab copies the refresh token; both tabs refreshing can sign both out
+- Final: minor (deferred): Money page doesn't auto-refresh every 30 s, and "Failed payouts" leaves out BlockedNoAccount
+- Final: minor (deferred): load detail shows checkpoint photo counts only, and payouts/refunds/disputes as raw JSON (includes storage keys)
+- Final: minor (deferred): file viewer race — a slow older download can overwrite a newer file and leak its blob URL
+- Final: minor (deferred): a slow resolve (20 s client timeout) shows "took too long", then a retry says "already handled by" yourself
+- Final: minor (deferred): role-matrix test leaves out PATCH/disable/enable/reset-2fa staff routes; parallel resolve test doesn't race refund against release
+- Final: minor (deferred): admin/test-results/.last-run.json is committed; should be gitignored
+- Final: minor (deferred): the setup token stays in the browser history (fragment not cleared after reading)

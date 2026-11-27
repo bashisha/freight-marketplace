@@ -38,6 +38,8 @@ public class LoadService(AppDbContext db, IShipperService shippers, ICarrierServ
 
     public async Task<Guid> PostAsync(Guid userId, PostLoadRequest req)
     {
+        if (await db.Users.AnyAsync(u => u.Id == userId && u.IsSuspended))
+            throw new DomainException("user_suspended", "This account is suspended. Contact support.", StatusCodes.Status403Forbidden);
         var now = clock.GetUtcNow();
         var pickup = InEthiopia(req.PickupLat, req.PickupLng);
         var dropoff = InEthiopia(req.DropoffLat, req.DropoffLng);

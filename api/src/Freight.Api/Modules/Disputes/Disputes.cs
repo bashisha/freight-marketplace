@@ -29,6 +29,10 @@ public class Dispute : Entity
     public Guid? ResolvedBy { get; set; }
     public string? ResolutionNote { get; set; }
     public DateTimeOffset? ResolvedAt { get; set; }
+    /// <summary>When an Admin last finished the money step by hand (the row-version gate for doing it once).</summary>
+    public DateTimeOffset? MoneyFinishedAt { get; set; }
+    public Guid? MoneyFinishedBy { get; set; }
+    [System.ComponentModel.DataAnnotations.Timestamp] public byte[] RowVersion { get; set; } = [];
 }
 
 public class DisputeConfig : IEntityTypeConfiguration<Dispute>
@@ -50,6 +54,10 @@ public interface IDisputeService
 {
     Task<Guid> OpenAsync(Guid loadId, Guid userId, string reason, string description, IReadOnlyList<IFormFile> photos);
     Task ResolveAsync(Guid disputeId, DisputeOutcome outcome, string note, Guid staffUserId);
+    /// <summary>Resolved, but the money step never ran (release still pending, or no refund recorded).</summary>
+    IQueryable<Dispute> Unfinished();
+    /// <summary>Runs the missing money step for a resolved dispute. One Admin at a time; the second gets already_handled.</summary>
+    Task FinishMoneyAsync(Guid disputeId, Guid staffUserId);
 }
 
 public class DisputeService(AppDbContext db, IShipperService shippers, IFileStore files,
@@ -99,10 +107,19 @@ public class DisputeService(AppDbContext db, IShipperService shippers, IFileStor
     public async Task ResolveAsync(Guid disputeId, DisputeOutcome outcome, string note, Guid staffUserId)
     {
         var dispute = await db.Disputes.SingleOrDefaultAsync(d => d.Id == disputeId) ?? throw new NotFoundException();
-        if (dispute.Status != DisputeStatus.Open) throw new DomainException("dispute_resolved", "This dispute is already resolved.");
+        if (dispute.Status != DisputeStatus.Open) throw await AlreadyHandledException.ByAsync(db, dispute.ResolvedBy, dispute.ResolvedAt);
         if (string.IsNullOrWhiteSpace(note))
             throw new DomainException("note_required", "Explain the decision; both parties will see it.", StatusCodes.Status422UnprocessableEntity);
         var load = await db.Loads.SingleAsync(l => l.Id == dispute.LoadId);
+        if (load.Status != LoadStatus.Disputed)
+        {
+            // Another staff member may have just resolved it (their save landed between our two reads): say who.
+            var fresh = await db.Disputes.AsNoTracking().SingleAsync(d => d.Id == disputeId);
+            if (fresh.Status != DisputeStatus.Open) throw await AlreadyHandledException.ByAsync(db, fresh.ResolvedBy, fresh.ResolvedAt);
+        }
+        if (load.Status != LoadStatus.Disputed)
+            throw new DomainException("load_not_disputed",
+                $"This load has moved on since the dispute was opened (it is now {load.Status}). Nothing was changed; refresh and check the load.");
 
         dispute.Status = DisputeStatus.Resolved;
         dispute.Outcome = outcome;
@@ -113,12 +130,12 @@ public class DisputeService(AppDbContext db, IShipperService shippers, IFileStor
         if (outcome == DisputeOutcome.FullRefund)
         {
             load.TransitionTo(LoadStatus.Refunded, clock.GetUtcNow());
-            await db.SaveChangesAsync();
+            await SaveResolutionAsync(dispute);
             await refunds.RefundFullAsync(load, $"Dispute resolved: {note.Trim()}", staffUserId);
         }
         else
         {
-            await db.SaveChangesAsync();
+            await SaveResolutionAsync(dispute);
             await release.ReleaseAsync(load.Id, ReleaseTrigger.DisputeResolved, staffUserId);
         }
 
@@ -126,6 +143,57 @@ public class DisputeService(AppDbContext db, IShipperService shippers, IFileStor
         foreach (var party in await PartiesAsync(load))
             await notifier.NotifyAsync(party, NotificationType.DisputeResolved,
                 new Dictionary<string, string> { ["loadId"] = load.Id.ToString(), ["outcome"] = outcome.ToString() });
+    }
+
+    public IQueryable<Dispute> Unfinished() =>
+        from d in db.Disputes
+        join l in db.Loads on d.LoadId equals l.Id
+        where d.Status == DisputeStatus.Resolved
+              && ((d.Outcome == DisputeOutcome.FullRelease && l.Status == LoadStatus.Disputed)
+                  || (d.Outcome == DisputeOutcome.FullRefund && !db.Refunds.Any(r => r.LoadId == l.Id)))
+        select d;
+
+    public static readonly TimeSpan FinishInProgressWindow = TimeSpan.FromMinutes(10);
+
+    public async Task FinishMoneyAsync(Guid disputeId, Guid staffUserId)
+    {
+        var dispute = await Unfinished().SingleOrDefaultAsync(d => d.Id == disputeId);
+        if (dispute is null)
+        {
+            var existing = await db.Disputes.AsNoTracking().SingleOrDefaultAsync(d => d.Id == disputeId) ?? throw new NotFoundException();
+            throw await AlreadyHandledException.ByAsync(db, existing.MoneyFinishedBy ?? existing.ResolvedBy, existing.MoneyFinishedAt ?? existing.ResolvedAt);
+        }
+        var now = clock.GetUtcNow();
+        // Someone started finishing this a moment ago: let their attempt complete. A stale attempt (a crash) can be retried.
+        if (dispute.MoneyFinishedAt is { } started && now - started < FinishInProgressWindow)
+            throw await AlreadyHandledException.ByAsync(db, dispute.MoneyFinishedBy, started);
+        dispute.MoneyFinishedAt = now;
+        dispute.MoneyFinishedBy = staffUserId;
+        await SaveResolutionAsync(dispute); // row-version gate: two Admins can't both run the money step
+
+        var load = await db.Loads.SingleAsync(l => l.Id == dispute.LoadId);
+        if (dispute.Outcome == DisputeOutcome.FullRefund)
+            await refunds.RefundFullAsync(load, $"Dispute resolved: {dispute.ResolutionNote}", staffUserId);
+        else
+            await release.ReleaseAsync(load.Id, ReleaseTrigger.DisputeResolved, staffUserId);
+        await audit.RecordAsync(staffUserId, "dispute.finish_money", nameof(Dispute), dispute.Id, new { dispute.Outcome });
+    }
+
+    /// <summary>
+    /// Saving the resolution is the gate: row versions on the dispute (and the load) let exactly one of two racing
+    /// staff past it, before any money moves. The loser gets already_handled naming the winner.
+    /// </summary>
+    private async Task SaveResolutionAsync(Dispute dispute)
+    {
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            var winner = await db.Disputes.AsNoTracking().SingleAsync(d => d.Id == dispute.Id);
+            throw await AlreadyHandledException.ByAsync(db, winner.ResolvedBy, winner.ResolvedAt);
+        }
     }
 
     /// <summary>Shipper members plus every member of the awarded carrier.</summary>

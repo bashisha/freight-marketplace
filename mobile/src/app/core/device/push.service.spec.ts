@@ -63,6 +63,11 @@ describe('PushService', () => {
     expect(navigate).toHaveBeenCalledWith(['/s/load', 'L1', 'bids'], {});
   });
 
+  it('bidWithdrawnPush_opensBids', () => {
+    const { push } = setup({});
+    expect(push.routeFor({ type: 'BidWithdrawn', loadId: 'L1' })).toEqual({ commands: ['/s/load', 'L1', 'bids'], extras: {} });
+  });
+
   it('tapDocumentRejected_routesToDocuments', () => {
     const { push } = setup({});
     expect(push.routeFor({ type: 'DocumentRejected' })).toEqual({ commands: ['/c/documents'], extras: {} });

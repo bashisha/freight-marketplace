@@ -47,7 +47,8 @@
     "not_ready_for_pickup": "This load can't be picked up now.",
     "not_in_transit": "Mark the load as picked up first.",
     "photo_required": "Take at least one photo of the delivered cargo.",
-    "captured_at_invalid": "The delivery time must be after pickup and not in the future."
+    "captured_at_invalid": "The delivery time must be after pickup and not in the future.",
+    "user_locked_out": "This account is locked. Contact Freight support."
   },
   "auth": {
     "title": "Sign in",
@@ -366,7 +367,9 @@
     "truck_insurance_missing_or_expired": "Upload this truck's insurance (it's missing, waiting or expired).",
     "truck_type_mismatch": "This load needs a different type of truck.",
     "capacity_insufficient": "This truck can't carry this weight.",
-    "user_suspended": "This account is suspended. Contact support."
+    "user_suspended": "This account is suspended. Contact support.",
+    "carrier_suspended": "Your carrier is suspended and can't bid. Contact Freight support.",
+    "truck_suspended": "This truck is suspended and can't be used for bids. Choose another truck or contact support."
   },
   "myBids": {
     "active": "Active",

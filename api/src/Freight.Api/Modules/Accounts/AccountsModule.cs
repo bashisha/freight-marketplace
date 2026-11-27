@@ -48,6 +48,7 @@ public static class AccountsModule
                         return (notBefore is null || notBefore <= now + p.ClockSkew) && expires is not null && expires > now - p.ClockSkew;
                     },
                 };
+                o.Events = new JwtBearerEvents { OnTokenValidated = StaffTokenCheck.ValidateAsync, OnChallenge = StaffTokenCheck.ChallengeAsync };
             });
         services.AddAuthorizationBuilder()
             .AddPolicy(StaffAuthEndpoints.StaffPolicy, p => p.RequireRole(Roles.Admin, Roles.Support))
@@ -66,6 +67,7 @@ public static class AccountsModule
         services.AddScoped<ICurrentUser, CurrentUser>();
         services.AddScoped<IOtpService, OtpService>();
         services.AddScoped<ITokenService, TokenService>();
+        services.AddScoped<IStaffDirectory, StaffDirectory>();
 
         services.Configure<AfroMessageOptions>(config.GetSection("Sms:AfroMessage"));
         if (!string.IsNullOrEmpty(config["Sms:AfroMessage:Token"]))

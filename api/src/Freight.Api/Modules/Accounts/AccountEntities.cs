@@ -9,6 +9,9 @@ public class AppUser : IdentityUser<Guid>
 {
     public string? DisplayName { get; set; }
     public bool IsSuspended { get; set; }
+    /// <summary>Lock-out: sign-in and refresh refused, staff requests rejected. Used to disable staff and (Task 4) for fraud.</summary>
+    public bool AccessBlocked { get; set; }
+    public DateTimeOffset? LastSignInAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 }
 

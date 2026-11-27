@@ -1,18 +1,74 @@
 {
-  "NewNearbyLoad": { "title": "New load near you", "body": "A new load was posted near your truck. Open the app to bid." },
-  "NewBid": { "title": "New bid", "body": "A carrier bid on your load. Open the app to compare bids." },
-  "BidAwarded": { "title": "You won the load", "body": "You won a load. Open the app for pickup details and the shipper's phone number." },
-  "LoadClosed": { "title": "Load closed", "body": "A load you bid on is no longer available." },
-  "PaymentReceived": { "title": "Payment received", "body": "Your payment is held safely until you confirm delivery." },
-  "PaymentFailed": { "title": "Payment not completed", "body": "We didn't receive your payment, so the load is open again. You can award it again." },
-  "PickedUp": { "title": "Load picked up", "body": "The driver has picked up your load." },
-  "Delivered": { "title": "Load delivered", "body": "The driver marked your load delivered. Confirm delivery or open a dispute within 48 hours." },
-  "DeliveryConfirmed": { "title": "Delivery confirmed", "body": "The shipper confirmed delivery. Your payout is on its way." },
-  "AutoReleased": { "title": "Payment released", "body": "Delivery was not disputed within 48 hours, so payment was released." },
-  "PayoutSent": { "title": "Payout sent", "body": "We sent ETB {amount} for your delivered load." },
-  "PayoutFailed": { "title": "Payout delayed", "body": "We couldn't send ETB {amount} yet. We'll retry; check your payout account." },
-  "DocumentApproved": { "title": "Document approved", "body": "One of your documents was approved." },
-  "DocumentRejected": { "title": "Document rejected", "body": "One of your documents was rejected. Open the app to see why." },
-  "DisputeOpened": { "title": "Dispute opened", "body": "A dispute was opened on your load. Payment is on hold until our team resolves it." },
-  "DisputeResolved": { "title": "Dispute resolved", "body": "Our team resolved the dispute on your load. Open the app for details." }
+  "NewNearbyLoad": {
+    "title": "New load near you",
+    "body": "A new load was posted near your truck. Open the app to bid."
+  },
+  "NewBid": {
+    "title": "New bid",
+    "body": "A carrier bid on your load. Open the app to compare bids."
+  },
+  "BidAwarded": {
+    "title": "You won the load",
+    "body": "You won a load. Open the app for pickup details and the shipper's phone number."
+  },
+  "LoadClosed": {
+    "title": "Load closed",
+    "body": "A load you bid on is no longer available."
+  },
+  "PaymentReceived": {
+    "title": "Payment received",
+    "body": "Your payment is held safely until you confirm delivery."
+  },
+  "PaymentFailed": {
+    "title": "Payment not completed",
+    "body": "We didn't receive your payment, so the load is open again. You can award it again."
+  },
+  "PickedUp": {
+    "title": "Load picked up",
+    "body": "The driver has picked up your load."
+  },
+  "Delivered": {
+    "title": "Load delivered",
+    "body": "The driver marked your load delivered. Confirm delivery or open a dispute within 48 hours."
+  },
+  "DeliveryConfirmed": {
+    "title": "Delivery confirmed",
+    "body": "The shipper confirmed delivery. Your payout is on its way."
+  },
+  "AutoReleased": {
+    "title": "Payment released",
+    "body": "Delivery was not disputed within 48 hours, so payment was released."
+  },
+  "PayoutSent": {
+    "title": "Payout sent",
+    "body": "We sent ETB {amount} for your delivered load."
+  },
+  "PayoutFailed": {
+    "title": "Payout delayed",
+    "body": "We couldn't send ETB {amount} yet. We'll retry; check your payout account."
+  },
+  "DocumentApproved": {
+    "title": "Document approved",
+    "body": "One of your documents was approved."
+  },
+  "DocumentRejected": {
+    "title": "Document rejected",
+    "body": "One of your documents was rejected. Open the app to see why."
+  },
+  "DisputeOpened": {
+    "title": "Dispute opened",
+    "body": "A dispute was opened on your load. Payment is on hold until our team resolves it."
+  },
+  "DisputeResolved": {
+    "title": "Dispute resolved",
+    "body": "Our team resolved the dispute on your load. Open the app for details."
+  },
+  "BidWithdrawn": {
+    "title": "Bid withdrawn",
+    "body": "A carrier's bid on your load was withdrawn. Open the app to see the remaining bids."
+  },
+  "AccountSuspended": {
+    "title": "Account suspended",
+    "body": "Your Freight account is suspended and can't take new work. Jobs already awarded can be finished. Contact Freight support."
+  }
 }

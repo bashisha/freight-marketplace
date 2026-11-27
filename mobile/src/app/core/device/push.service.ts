@@ -65,7 +65,7 @@ export class PushService {
     const loadForArea = () => (this.roles.area() === 'carrier' ? to('/c/job', id) : to('/s/load', id));
     switch (data['type']) {
       case 'NewNearbyLoad': return to('/c/load', id);
-      case 'NewBid': return to('/s/load', id, 'bids');
+      case 'NewBid': case 'BidWithdrawn': return to('/s/load', id, 'bids');
       case 'BidAwarded': case 'PayoutSent': case 'PayoutFailed': case 'DeliveryConfirmed': return to('/c/job', id);
       case 'PickedUp': case 'Delivered': case 'PaymentReceived': case 'PaymentFailed': return to('/s/load', id);
       case 'AutoReleased': case 'DisputeOpened': case 'DisputeResolved': return loadForArea();

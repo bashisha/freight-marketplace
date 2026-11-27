@@ -38,8 +38,8 @@ public static class AuthEndpoints
                 var result = await users.CreateAsync(user);
                 if (!result.Succeeded) throw new DomainException("signup_failed", string.Join("; ", result.Errors.Select(e => e.Description)));
             }
-            if (user.IsSuspended)
-                throw new DomainException("user_suspended", "This account is suspended. Contact support.", StatusCodes.Status403Forbidden);
+            if (user.AccessBlocked)
+                throw new DomainException("user_locked_out", "This account is locked. Contact support.", StatusCodes.Status403Forbidden);
 
             return Results.Ok(await tokens.IssueAsync(user, isNew));
         });

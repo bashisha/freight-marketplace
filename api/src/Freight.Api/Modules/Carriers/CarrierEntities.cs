@@ -10,6 +10,8 @@ public class Carrier : Entity
     public string Name { get; set; } = "";
     public bool IsCompany { get; set; }
     public Guid OwnerUserId { get; set; }
+    /// <summary>Staff suspension: can't bid or be awarded. Awarded jobs continue.</summary>
+    public bool IsSuspended { get; set; }
     public List<CarrierMember> Members { get; set; } = [];
     public List<Truck> Trucks { get; set; } = [];
 }
@@ -42,6 +44,8 @@ public class Truck : Entity
     public Guid TruckTypeId { get; set; }
     public TruckType? TruckType { get; set; }
     public decimal CapacityTonnes { get; set; }
+    /// <summary>Staff suspension: can't be used in bids or awards.</summary>
+    public bool IsSuspended { get; set; }
     public Point? LastKnownLocation { get; set; }
     public DateTimeOffset? LastLocationAt { get; set; }
 }

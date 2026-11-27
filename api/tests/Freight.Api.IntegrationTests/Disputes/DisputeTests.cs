@@ -150,7 +150,7 @@ public class DisputeTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var s = await AwardSetup.PaidAsync(factory);
         var id = await OpenAsync(s.Shipper, s.LoadId);
         await ResolveAsync(id, DisputeOutcome.FullRefund);
-        await Assert.ThrowsAsync<Freight.Api.Shared.DomainException>(() => ResolveAsync(id, DisputeOutcome.FullRelease));
+        await Assert.ThrowsAsync<Freight.Api.Shared.AlreadyHandledException>(() => ResolveAsync(id, DisputeOutcome.FullRelease));
         await factory.WithDbAsync(async db =>
             Assert.True(await db.AuditEntries.AnyAsync(a => a.EntityId == id && a.Action == "dispute.resolve")));
     }
