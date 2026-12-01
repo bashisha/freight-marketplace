@@ -5,3 +5,4 @@ obj/
 .vs/
 TestResults/
 api/src/Freight.Api/uploads/
+node_modules/
